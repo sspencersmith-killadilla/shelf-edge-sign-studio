@@ -37,3 +37,4 @@ use the editor.
 - AI sign-wording runs server-side in src/lib/ai (createServerFn + requireSupabaseAuth) so gateway credits are only spent by signed-in staff.
 - QR/braille overlays are placed by measuring [data-txt] text rects in SignRenderer and calling placeOverlays; mark any new sign text with data-txt so placement and preflight see it.
 - Docs: user manual lives in docs/USER_MANUAL.md and is rendered at /manual via ?raw import, so one file stays the source of truth.
+- Keep built-in icon IDs, labels, categories, search keywords, and SVG components in the shared signage icon catalog so the picker and print renderer use the same symbols and saved IDs remain compatible.

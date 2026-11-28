@@ -1,6 +1,6 @@
 import type { CollectionId, Palette, SignConfig, TemplateId } from "./types";
 
-export const ICONS = ["BookOpen", "Library", "Compass", "Search", "Star", "Clock", "BookMarked", "Users", "Sparkles", "Landmark", "TreePine", "Map"] as const;
+export { ICONS } from "./icons";
 
 export const TEMPLATES: { id: TemplateId; name: string; blurb: string }[] = [
   { id: "civic", name: "Modern Civic Bold", blurb: "Header band, huge call numbers" },

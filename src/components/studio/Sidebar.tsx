@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import type { SavedSign, SignConfig, Arrow } from "@/lib/signage/types";
-import { COLLECTIONS, ICONS, TEMPLATES, applyCollection, getCollection } from "@/lib/signage/presets";
+import { COLLECTIONS, TEMPLATES, applyCollection, getCollection } from "@/lib/signage/presets";
 import { FONTS, fontStack } from "@/lib/signage/fonts";
 import { SIZE_PRESETS, clampInches, swapOrientation } from "@/lib/signage/size";
 import { parseImport, persistBrand } from "@/lib/signage/storage";
@@ -20,7 +20,8 @@ import { paletteFromImage } from "@/lib/signage/photoPalette";
 import { Palette as PaletteIcon } from "lucide-react";
 import { cmykRisk, readableDistanceFt } from "@/lib/signage/print";
 import { CSS_PX_PER_IN } from "@/lib/signage/size";
-import { ICON_MAP, SignRenderer } from "./SignRenderer";
+import { SignRenderer } from "./SignRenderer";
+import { IconPicker } from "./IconPicker";
 import { BranchPanel } from "./BranchPanel";
 import { WordingPanel } from "./WordingPanel";
 import { Field, RangeField, Seg, ColorField } from "./Field";
@@ -89,12 +90,7 @@ function ContentTab({ cfg, set, replace }: Pick<Props, "cfg" | "set" | "replace"
       <p className="text-xs text-muted-foreground">Shows the call number range in Grade 1 braille as a reference for your sign maker. Printed dots are not tactile, so ADA signs need a fabricated raised-braille panel.</p></Field>
     <Field label="Text direction"><Seg value={cfg.dir ?? "ltr"} options={[{ v: "ltr", l: "Left to right" }, { v: "rtl", l: "Right to left" }]} onChange={(v) => set({ dir: v })} /></Field>
     <Field label="Icon" toggle={cfg.showIcon} onToggle={(v) => set({ showIcon: v })}>
-      <div className="grid grid-cols-6 gap-1.5">
-        {cfg.customIcon && <button aria-label="Use uploaded icon" onClick={() => set({ icon: "custom" })} className={`flex aspect-square items-center justify-center rounded-md border p-1.5 transition hover:border-primary ${cfg.icon === "custom" ? "border-primary bg-accent" : "border-border bg-card"}`}><img src={cfg.customIcon} alt="Uploaded icon" className="size-full object-contain" /></button>}
-        {ICONS.map((n) => { const I = ICON_MAP[n]!; return (
-          <button key={n} aria-label={n} onClick={() => set({ icon: n })} className={`flex aspect-square items-center justify-center rounded-md border transition hover:border-primary ${cfg.icon === n ? "border-primary bg-accent text-primary" : "border-border bg-card text-muted-foreground"}`}><I className="size-4" /></button>
-        ); })}
-      </div>
+      <IconPicker value={cfg.icon} customIcon={cfg.customIcon} onSelect={(icon) => set({ icon, showIcon: true })} />
       <input ref={iconRef} type="file" accept="image/svg+xml,image/png,image/jpeg,image/webp,.svg" className="hidden" onChange={(e) => { readIcon(e.target.files?.[0]); e.target.value = ""; }} />
       <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => iconRef.current?.click()}><Upload /> Upload your own icon</Button>
       <p className="text-xs text-muted-foreground">SVG, PNG, JPG or WebP, up to 2 MB. Uploaded icons keep their original colors.</p>

@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { placeOverlays, type Rect } from "@/lib/signage/placement";
-import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, ArrowLeftRight, BookOpen, Library, Compass, Search, Star, Clock, BookMarked, Users, Sparkles, Landmark, TreePine, Map, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, ArrowLeftRight, BookOpen, type LucideIcon } from "lucide-react";
+import { ICON_MAP } from "@/lib/signage/icons";
 import type { SignConfig } from "@/lib/signage/types";
 import { fontStack } from "@/lib/signage/fonts";
 import qrcode from "qrcode-generator";
@@ -8,7 +9,7 @@ import { toBraille } from "@/lib/signage/print";
 import { CSS_PX_PER_IN } from "@/lib/signage/size";
 import { arcGeometry } from "@/lib/signage/layout";
 
-export const ICON_MAP: Record<string, LucideIcon> = { BookOpen, Library, Compass, Search, Star, Clock, BookMarked, Users, Sparkles, Landmark, TreePine, Map };
+export { ICON_MAP } from "@/lib/signage/icons";
 const ARROWS: Record<string, LucideIcon> = { left: ArrowLeft, right: ArrowRight, up: ArrowUp, down: ArrowDown, both: ArrowLeftRight };
 
 function hexA(hex: string, a: number) {
