@@ -58,8 +58,13 @@
 ## 10. Privacy
 - No patron data is collected. Signs stay in your browser unless you choose to share them with your library.
 
-## Moving, resizing and curving elements
-Click any text, icon or arrow on the sign and drag it. Positions snap to the grid chosen in the **Snap grid** box (1/8" to 1", or Off). With an element selected you can change its size, nudge it with the arrow buttons, or use **Curve** to bend text along a round arc (positive arches up, negative curves down). **Reset this element** or **Reset all positions** puts things back.
+## Moving, rotating, removing and curving elements
+Click any text, icon, arrow, band, frame, divider line, badge or decorative shape on the sign and drag it. You can also choose an element by name in the editing panel, which is useful for frames and layered shapes. Positions snap to the grid chosen in the **Snap grid** box (1/16" to 1/2", or Off).
+
+With an element selected you can change its size, enter any rotation angle, nudge it with the arrow buttons, or use **Curve** to bend text along a round arc (positive arches up, negative curves down). **Remove this element** hides it without deleting its wording or settings. Restore removed elements from the list in the editing panel. **Reset this element** restores its original position, size, angle, curve and visibility; **Reset all element changes** resets the whole layout.
+
+## Custom icons
+On the Content tab, open **Icon** and choose **Upload your own icon**. SVG, PNG, JPG and WebP files up to 2 MB are supported. The uploaded icon stays with the sign when you save, share or export it, and keeps its original colors. Choose any built-in icon instead, or use **Remove upload** to delete the uploaded file from the sign.
 
 ## Matching colors to a photo
 When you upload a background photo on the Style tab, the sign colors are picked from the photo automatically (untick "Match sign colors to uploaded photo" to keep your colors). **Match colors to this photo** re-applies it any time. Text colors are checked for readable contrast.

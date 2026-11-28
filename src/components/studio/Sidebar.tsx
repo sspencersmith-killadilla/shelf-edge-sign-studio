@@ -53,6 +53,15 @@ export function Sidebar({ cfg, set, replace, saved, setSaved, unit, setUnit, exp
 }
 
 function ContentTab({ cfg, set, replace }: Pick<Props, "cfg" | "set" | "replace">) {
+  const iconRef = useRef<HTMLInputElement>(null);
+  const readIcon = (f?: File) => {
+    if (!f) return;
+    if (!/image\/(svg\+xml|png|jpe?g|webp)/.test(f.type)) { toast.error("Please use an SVG, PNG, JPG or WebP icon"); return; }
+    if (f.size > 2_000_000) { toast.error("That icon is too large (2 MB max)"); return; }
+    const r = new FileReader();
+    r.onload = () => { set({ customIcon: String(r.result), customIconName: f.name, icon: "custom", showIcon: true }); toast.success("Custom icon added"); };
+    r.readAsDataURL(f);
+  };
   return (<>
     <Field label="Collection preset">
       <div className="grid grid-cols-2 gap-1.5">
@@ -81,10 +90,15 @@ function ContentTab({ cfg, set, replace }: Pick<Props, "cfg" | "set" | "replace"
     <Field label="Text direction"><Seg value={cfg.dir ?? "ltr"} options={[{ v: "ltr", l: "Left to right" }, { v: "rtl", l: "Right to left" }]} onChange={(v) => set({ dir: v })} /></Field>
     <Field label="Icon" toggle={cfg.showIcon} onToggle={(v) => set({ showIcon: v })}>
       <div className="grid grid-cols-6 gap-1.5">
+        {cfg.customIcon && <button aria-label="Use uploaded icon" onClick={() => set({ icon: "custom" })} className={`flex aspect-square items-center justify-center rounded-md border p-1.5 transition hover:border-primary ${cfg.icon === "custom" ? "border-primary bg-accent" : "border-border bg-card"}`}><img src={cfg.customIcon} alt="Uploaded icon" className="size-full object-contain" /></button>}
         {ICONS.map((n) => { const I = ICON_MAP[n]!; return (
           <button key={n} aria-label={n} onClick={() => set({ icon: n })} className={`flex aspect-square items-center justify-center rounded-md border transition hover:border-primary ${cfg.icon === n ? "border-primary bg-accent text-primary" : "border-border bg-card text-muted-foreground"}`}><I className="size-4" /></button>
         ); })}
       </div>
+      <input ref={iconRef} type="file" accept="image/svg+xml,image/png,image/jpeg,image/webp,.svg" className="hidden" onChange={(e) => { readIcon(e.target.files?.[0]); e.target.value = ""; }} />
+      <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => iconRef.current?.click()}><Upload /> Upload your own icon</Button>
+      <p className="text-xs text-muted-foreground">SVG, PNG, JPG or WebP, up to 2 MB. Uploaded icons keep their original colors.</p>
+      {cfg.customIcon && <div className="flex items-center gap-2 text-xs text-muted-foreground"><span className="min-w-0 flex-1 truncate">{cfg.customIconName || "Uploaded icon"}</span><button className="shrink-0 text-destructive hover:underline" onClick={() => set({ customIcon: null, customIconName: null, icon: cfg.icon === "custom" ? "BookOpen" : cfg.icon })}>Remove upload</button></div>}
     </Field>
   </>);
 }

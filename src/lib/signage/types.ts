@@ -24,6 +24,8 @@ export interface SignConfig {
   footer: string;
   showIcon: boolean;
   icon: string;
+  customIcon?: string | null;
+  customIconName?: string | null;
   palette: Palette;
   headingFont: string;
   bodyFont: string;

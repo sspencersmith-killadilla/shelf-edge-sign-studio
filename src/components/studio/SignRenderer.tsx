@@ -32,22 +32,28 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
   const ta = cfg.align;
   const items = ta === "left" ? "flex-start" : ta === "right" ? "flex-end" : "center";
   const frameW = { none: 0, thin: u * 0.6, thick: u * 1.8, double: u * 0.6 }[cfg.frame];
+  const isHidden = (n: string) => !!cfg.layout?.[n]?.hidden;
+  const tx = (n: string, baseRotate = 0): CSSProperties => {
+    const l = cfg.layout?.[n];
+    return { transform: `translate(${(l?.x ?? 0) * CSS_PX_PER_IN}px, ${(l?.y ?? 0) * CSS_PX_PER_IN}px) scale(${l?.s ?? 1}) rotate(${(l?.r ?? 0) + baseRotate}deg)`, transformOrigin: "center" };
+  };
+  const tf = (n: string): CSSProperties => ({ position: "relative", zIndex: 4, ...tx(n) });
+  const Part = (n: string, style: CSSProperties, children?: ReactNode) => isHidden(n) ? null : <div style={{ ...style, ...tf(n) }} data-part={n}>{children}</div>;
+  const D = (n: string, style: CSSProperties, baseRotate = 0) => isHidden(n) ? null : <div style={{ position: "absolute", ...style, ...tx(n, baseRotate) }} data-part={n} />;
+  const T = (s: CSSProperties, c: ReactNode, n?: string) => {
+    if (n && isHidden(n)) return null;
+    const curve = n ? cfg.layout?.[n]?.curve : 0;
+    if (n && curve && typeof c === "string") return <div style={{ ...tf(n), display: "flex", justifyContent: "center" }} data-part={n} data-txt={n}><CurvedText text={c} style={s} deg={curve} /></div>;
+    return <div style={{ ...s, ...(n ? tf(n) : {}) }} data-txt={n} data-part={n}>{c}</div>;
+  };
 
   const root: CSSProperties = { width: W, height: H, position: "relative", overflow: "hidden", background: p.background, color: p.text, fontFamily: body, boxSizing: "border-box", direction: cfg.dir ?? "ltr" };
   const bgImg = cfg.image ? (
     <div style={{ position: "absolute", inset: cfg.blur ? -cfg.blur * 2 : 0, backgroundImage: `url(${cfg.image})`, backgroundSize: cfg.imageFit === "tile" ? `${u * 30}px` : cfg.imageFit, backgroundRepeat: cfg.imageFit === "tile" ? "repeat" : "no-repeat", backgroundPosition: cfg.focal, filter: cfg.blur ? `blur(${cfg.blur}px)` : undefined }} />
   ) : null;
   const tint = cfg.image ? <div style={{ position: "absolute", inset: 0, background: hexA(cfg.tint, cfg.tintOpacity) }} /> : null;
-  const frame = cfg.frame !== "none" ? (
-    <div style={{ position: "absolute", inset: u * 2, border: `${frameW}px solid ${p.accent}`, outline: cfg.frame === "double" ? `${u * 0.6}px solid ${p.accent}` : undefined, outlineOffset: u * 1.2, pointerEvents: "none", zIndex: 5 }} />
-  ) : null;
+  const frame = cfg.frame !== "none" ? D("frame", { inset: u * 2, border: `${frameW}px solid ${p.accent}`, outline: cfg.frame === "double" ? `${u * 0.6}px solid ${p.accent}` : undefined, outlineOffset: u * 1.2, zIndex: 2 }) : null;
 
-  const tf = (n: string): CSSProperties => { const l = cfg.layout?.[n]; return l ? { transform: `translate(${l.x * CSS_PX_PER_IN}px, ${l.y * CSS_PX_PER_IN}px) scale(${l.s ?? 1})`, position: "relative", zIndex: 4 } : {}; };
-  const T = (s: CSSProperties, c: ReactNode, n?: string) => {
-    const curve = n ? cfg.layout?.[n]?.curve : 0;
-    if (n && curve && typeof c === "string") return <div style={{ ...tf(n), display: "flex", justifyContent: "center" }} data-part={n} data-txt={n}><CurvedText text={c} style={s} deg={curve} /></div>;
-    return <div style={{ ...s, ...(n ? tf(n) : {}) }} data-txt={n} data-part={n}>{c}</div>;
-  };
   const header = cfg.showHeader && cfg.header ? T({ fontFamily: head, fontWeight: 700, letterSpacing: "0.14em", fontSize: bodySize * 0.8, textTransform: "uppercase" }, cfg.header, "header") : null;
   const titleEl = T({ fontFamily: head, fontWeight: 800, fontSize: titleSize, lineHeight: 1.02, letterSpacing: "-0.01em", textAlign: ta }, cfg.title, "title");
   const rangeEl = T({ fontFamily: body, fontWeight: 800, fontSize: rangeSize, lineHeight: 1, letterSpacing: "-0.02em", textAlign: ta, whiteSpace: "pre-wrap" }, cfg.range, "range");
@@ -55,40 +61,50 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
   const zoneEl = cfg.showZone && cfg.zone ? T({ fontSize: bodySize * 0.85, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase" }, cfg.zone, "zone") : null;
   const aisleEl = cfg.showAisle && cfg.aisle ? cfg.aisle : null;
   const footerEl = cfg.footer ? T({ fontSize: bodySize * 0.8, opacity: 0.85, textAlign: ta }, cfg.footer, "footer") : null;
-  const arrowEl = (size: number, color: string) => (ArrowI ? <div data-part="arrow" style={{ display: "flex", ...tf("arrow") }}><ArrowI size={size} color={color} strokeWidth={2.4} /></div> : null);
-  const iconEl = (size: number, color: string) => (cfg.showIcon ? <div data-part="icon" style={{ display: "flex", ...tf("icon") }}><Icon size={size} color={color} strokeWidth={1.8} /></div> : null);
+  const arrowEl = (size: number, color: string) => (ArrowI && !isHidden("arrow") ? <div data-part="arrow" style={{ display: "flex", ...tf("arrow") }}><ArrowI size={size} color={color} strokeWidth={2.4} /></div> : null);
+  const iconEl = (size: number, color: string) => {
+    if (!cfg.showIcon || isHidden("icon")) return null;
+    const custom = cfg.icon === "custom" && cfg.customIcon;
+    return <div data-part="icon" style={{ display: "flex", ...tf("icon") }}>{custom ? <img src={cfg.customIcon!} alt="" style={{ width: size, height: size, objectFit: "contain", display: "block" }} /> : <Icon size={size} color={color} strokeWidth={1.8} />}</div>;
+  };
   const col = (gap: number): CSSProperties => ({ display: "flex", flexDirection: "column", alignItems: items, gap, textAlign: ta });
 
   let content: ReactNode;
   switch (cfg.template) {
     case "civic":
       content = (
-        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
-          <div style={{ background: p.primary, color: p.background, padding: `${pad * 0.7}px ${pad}px`, ...col(u * 2) }}>
+        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", zIndex: 3 }}>
+          <div style={{ position: "relative", color: p.background, padding: `${pad * 0.7}px ${pad}px`, ...col(u * 2) }}>
+            {D("header-band", { inset: 0, background: p.primary, zIndex: 0 })}
             {header}
-            <div style={{ display: "flex", alignItems: "center", gap: u * 3, justifyContent: items }}>{iconEl(titleSize * 0.9, p.accent)}{titleEl}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: u * 3, justifyContent: items, position: "relative", zIndex: 4 }}>{iconEl(titleSize * 0.9, p.accent)}{titleEl}</div>
           </div>
-          <div style={{ height: u * 2, background: p.accent }} />
+          {Part("accent-bar", { width: "100%", height: u * 2, background: p.accent, flexShrink: 0 })}
           <div style={{ flex: 1, padding: pad, ...col(u * 4), justifyContent: "center" }}>
             {aisleEl && T({ fontFamily: head, fontWeight: 700, fontSize: bodySize, letterSpacing: "0.2em", color: p.primary }, aisleEl, "aisle")}
             <div style={{ color: p.primary }}>{rangeEl}</div>
             {subEl}
             {arrowEl(rangeSize * 0.9, p.accent)}
           </div>
-          <div style={{ borderTop: `${u * 0.4}px solid ${hexA(p.text, 0.2)}`, padding: `${pad * 0.5}px ${pad}px`, ...col(u), }}>{zoneEl}{footerEl}</div>
+          <div style={{ padding: `${pad * 0.5}px ${pad}px`, ...col(u) }}>
+            {Part("footer-rule", { width: "100%", height: u * 0.4, background: hexA(p.text, 0.2), flexShrink: 0 })}
+            {zoneEl}{footerEl}
+          </div>
         </div>
       );
       break;
     case "editorial":
       content = (
-        <div style={{ position: "absolute", inset: u * 3, border: `${u * 0.5}px solid ${p.primary}`, padding: u * 1.2 }}>
-          <div style={{ height: "100%", border: `${u * 0.2}px solid ${p.accent}`, padding: pad, ...col(u * 3.5), justifyContent: "center", boxSizing: "border-box" }}>
+        <div style={{ position: "absolute", inset: 0, zIndex: 3 }}>
+          {D("outer-frame", { inset: u * 3, border: `${u * 0.5}px solid ${p.primary}`, zIndex: 0 })}
+          {D("inner-frame", { inset: u * 4.2, border: `${u * 0.2}px solid ${p.accent}`, zIndex: 0 })}
+          <div style={{ position: "absolute", inset: u * 4.2, padding: pad, ...col(u * 3.5), justifyContent: "center", boxSizing: "border-box", zIndex: 3 }}>
             {header && <div style={{ color: p.primary }}>{header}</div>}
             {iconEl(titleSize * 0.8, p.accent)}
             <div style={{ color: p.primary, fontStyle: "italic" }}>{titleEl}</div>
-            <div style={{ width: u * 30, height: u * 0.4, background: p.accent }} />
+            {Part("title-rule", { width: u * 30, height: u * 0.4, background: p.accent, flexShrink: 0 })}
             {rangeEl}
-            <div style={{ width: u * 12, height: u * 0.4, background: p.accent }} />
+            {Part("range-rule", { width: u * 12, height: u * 0.4, background: p.accent, flexShrink: 0 })}
             {subEl}
             {aisleEl && T({ fontFamily: head, fontSize: bodySize, letterSpacing: "0.25em", color: p.primary }, aisleEl, "aisle")}
             {arrowEl(rangeSize * 0.7, p.primary)}
@@ -100,10 +116,11 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
     case "wayfinding": {
       const bar = Math.max(W * 0.28, u * 22);
       content = (
-        <div style={{ position: "absolute", inset: 0, display: "flex" }}>
-          <div style={{ width: bar, background: p.primary, color: p.background, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: `${pad}px ${u * 2}px` }}>
+        <div style={{ position: "absolute", inset: 0, display: "flex", zIndex: 3 }}>
+          {D("side-bar", { left: 0, top: 0, bottom: 0, width: bar, background: p.primary, zIndex: 0 })}
+          <div style={{ position: "relative", zIndex: 3, width: bar, color: p.background, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: `${pad}px ${u * 2}px`, boxSizing: "border-box" }}>
             {iconEl(bar * 0.4, p.accent)}
-            {aisleEl && <div style={{ textAlign: "center", fontFamily: head, ...tf("aisle") }} data-txt="aisle" data-part="aisle">
+            {aisleEl && !isHidden("aisle") && <div style={{ textAlign: "center", fontFamily: head, ...tf("aisle") }} data-txt="aisle" data-part="aisle">
               <div style={{ fontSize: bar * 0.11, letterSpacing: "0.2em", fontWeight: 600 }}>{aisleEl.replace(/[\d\s]+$/, "") || "AISLE"}</div>
               <div style={{ fontSize: bar * 0.55, fontWeight: 800, lineHeight: 1, color: p.accent }}>{aisleEl.match(/\d+/)?.[0] ?? aisleEl}</div>
             </div>}
@@ -113,7 +130,7 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
             {header}
             <div style={col(u * 4)}>
               <div style={{ color: p.primary }}>{titleEl}</div>
-              <div style={{ width: u * 14, height: u * 1.2, background: p.accent }} />
+              {Part("wayfinding-rule", { width: u * 14, height: u * 1.2, background: p.accent, flexShrink: 0 })}
               {rangeEl}
               {subEl}
             </div>
@@ -125,18 +142,24 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
     }
     case "playful":
       content = (
-        <div style={{ position: "absolute", inset: 0 }}>
-          <div style={{ position: "absolute", width: u * 60, height: u * 60, borderRadius: "50%", background: p.accent, top: -u * 22, right: -u * 18, opacity: 0.9 }} />
-          <div style={{ position: "absolute", width: u * 45, height: u * 45, borderRadius: u * 10, background: hexA(p.primary, 0.15), bottom: -u * 12, left: -u * 10, transform: "rotate(18deg)" }} />
-          <div style={{ position: "absolute", width: u * 14, height: u * 14, borderRadius: "50%", background: p.primary, bottom: u * 30, right: u * 8, opacity: 0.25 }} />
-          <div style={{ position: "relative", height: "100%", padding: pad, boxSizing: "border-box", ...col(u * 4), justifyContent: "center" }}>
+        <div style={{ position: "absolute", inset: 0, zIndex: 3 }}>
+          {D("circle", { width: u * 60, height: u * 60, borderRadius: "50%", background: p.accent, top: -u * 22, right: -u * 18, opacity: 0.9, zIndex: 0 })}
+          {D("square", { width: u * 45, height: u * 45, borderRadius: u * 10, background: hexA(p.primary, 0.15), bottom: -u * 12, left: -u * 10, zIndex: 0 }, 18)}
+          {D("dot", { width: u * 14, height: u * 14, borderRadius: "50%", background: p.primary, bottom: u * 30, right: u * 8, opacity: 0.25, zIndex: 0 })}
+          <div style={{ position: "relative", zIndex: 3, height: "100%", padding: pad, boxSizing: "border-box", ...col(u * 4), justifyContent: "center" }}>
             {header && <div style={{ color: p.primary }}>{header}</div>}
-            {cfg.showIcon && <div style={{ background: p.primary, borderRadius: "50%", padding: u * 4, display: "flex" }}>{iconEl(titleSize, p.accent)}</div>}
+            {cfg.showIcon && <div style={{ position: "relative", borderRadius: "50%", padding: u * 4, display: "flex" }}>
+              {!isHidden("icon-badge") && D("icon-badge", { inset: 0, background: p.primary, borderRadius: "50%", zIndex: 0 })}
+              {iconEl(titleSize, p.accent)}
+            </div>}
             <div style={{ color: p.primary }}>{titleEl}</div>
-            <div style={{ background: p.primary, color: p.background, borderRadius: u * 6, padding: `${u * 3}px ${u * 6}px`, boxShadow: `0 ${u}px 0 ${p.accent}` }}>{rangeEl}</div>
+            <div style={{ position: "relative", color: p.background, borderRadius: u * 6, padding: `${u * 3}px ${u * 6}px` }}>
+              {D("range-badge", { inset: 0, background: p.primary, borderRadius: u * 6, boxShadow: `0 ${u}px 0 ${p.accent}`, zIndex: 0 })}
+              {rangeEl}
+            </div>
             {subEl}
             <div style={{ display: "flex", gap: u * 3, alignItems: "center" }}>
-              {aisleEl && <div data-txt="aisle" data-part="aisle" style={{ ...tf("aisle"), border: `${u * 0.6}px solid ${p.primary}`, borderRadius: 999, padding: `${u}px ${u * 4}px`, fontWeight: 700, fontSize: bodySize, fontFamily: head, color: p.primary }}>{aisleEl}</div>}
+              {aisleEl && !isHidden("aisle") && <div data-txt="aisle" data-part="aisle" style={{ ...tf("aisle"), border: `${u * 0.6}px solid ${p.primary}`, borderRadius: 999, padding: `${u}px ${u * 4}px`, fontWeight: 700, fontSize: bodySize, fontFamily: head, color: p.primary }}>{aisleEl}</div>}
               {arrowEl(rangeSize * 0.7, p.primary)}
             </div>
             {zoneEl}{footerEl}
@@ -146,17 +169,22 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
       break;
     case "overlay":
       content = (
-        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: pad, background: cfg.image ? `linear-gradient(to top, ${hexA(p.primary, 0.75)}, transparent 60%)` : `linear-gradient(160deg, ${p.primary}, ${p.accent})` }}>
-          <div style={{ background: hexA(p.background, 0.82), backdropFilter: "blur(8px)", borderRadius: u * 3, padding: pad * 0.8, borderTop: `${u * 1.2}px solid ${p.accent}`, ...col(u * 3) }}>
-            {header && <div style={{ color: p.primary }}>{header}</div>}
-            <div style={{ display: "flex", alignItems: "center", gap: u * 3 }}>{iconEl(titleSize * 0.8, p.accent)}<div style={{ color: p.primary }}>{titleEl}</div></div>
-            {rangeEl}
-            {subEl}
-            <div style={{ display: "flex", gap: u * 4, alignItems: "center" }}>
-              {aisleEl && T({ fontFamily: head, fontWeight: 700, fontSize: bodySize, letterSpacing: "0.2em", color: p.primary }, aisleEl, "aisle")}
-              {arrowEl(rangeSize * 0.6, p.primary)}
+        <div style={{ position: "absolute", inset: 0, zIndex: 3 }}>
+          {D("scrim", { inset: 0, background: cfg.image ? `linear-gradient(to top, ${hexA(p.primary, 0.75)}, transparent 60%)` : `linear-gradient(160deg, ${p.primary}, ${p.accent})`, zIndex: 0 })}
+          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: pad, boxSizing: "border-box", zIndex: 3 }}>
+            <div style={{ position: "relative", borderRadius: u * 3, padding: pad * 0.8, ...col(u * 3) }}>
+              {D("glass-card", { inset: 0, background: hexA(p.background, 0.82), backdropFilter: "blur(8px)", borderRadius: u * 3, zIndex: 0 })}
+              {Part("card-accent", { width: "100%", height: u * 1.2, background: p.accent, flexShrink: 0 })}
+              {header && <div style={{ color: p.primary }}>{header}</div>}
+              <div style={{ display: "flex", alignItems: "center", gap: u * 3 }}>{iconEl(titleSize * 0.8, p.accent)}<div style={{ color: p.primary }}>{titleEl}</div></div>
+              {rangeEl}
+              {subEl}
+              <div style={{ display: "flex", gap: u * 4, alignItems: "center" }}>
+                {aisleEl && T({ fontFamily: head, fontWeight: 700, fontSize: bodySize, letterSpacing: "0.2em", color: p.primary }, aisleEl, "aisle")}
+                {arrowEl(rangeSize * 0.6, p.primary)}
+              </div>
+              {zoneEl}{footerEl}
             </div>
-            {zoneEl}{footerEl}
           </div>
         </div>
       );
@@ -167,7 +195,8 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
   useImperativeHandle(ref, () => rootRef.current as HTMLDivElement);
   const qrRef = useRef<HTMLDivElement>(null), brRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ qr?: Rect | undefined; br?: Rect | undefined; overlap: boolean }>({ overlap: false });
-  const showBr = !!(cfg.braille && cfg.range), qrText = cfg.qr?.trim() ?? "";
+  const showBr = !!(cfg.braille && cfg.range) && !isHidden("braille");
+  const rawQr = cfg.qr?.trim() ?? "", qrText = isHidden("qr") ? "" : rawQr;
   useLayoutEffect(() => {
     const el = rootRef.current; if (!el || (!showBr && !qrText)) { setPos({ overlap: false }); return; }
     const box = el.getBoundingClientRect(); const k = box.width / W || 1;
@@ -182,15 +211,15 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
     let i = 0; const next = { qr: qrText ? placed[i++] : undefined, br: showBr ? placed[i++] : undefined, overlap: placed.some((p) => p.overlap) };
     setPos((p) => (JSON.stringify(p) === JSON.stringify(next) ? p : next));
   }, [cfg, W, H, u, showBr, qrText]);
-  const at = (r?: Rect): CSSProperties => (r ? { position: "absolute", left: r.x, top: r.y, zIndex: 6 } : { position: "absolute", right: u * 4, bottom: u * 4, zIndex: 6, visibility: "hidden" });
+  const at = (r: Rect | undefined, n: string): CSSProperties => ({ ...(r ? { position: "absolute", left: r.x, top: r.y, zIndex: 6 } : { position: "absolute", right: u * 4, bottom: u * 4, zIndex: 6, visibility: "hidden" }), ...tx(n) });
 
   return (
     <div ref={rootRef} style={root} data-sign data-overlap={pos.overlap ? "1" : undefined}>
       {bgImg}{tint}
       {content}
       {frame}
-      {showBr && <div ref={brRef} style={{ ...at(pos.br), background: "#fff", color: "#111", borderRadius: u, padding: `${u}px ${u * 2}px`, fontSize: u * 4, lineHeight: 1.1, fontFamily: "system-ui, sans-serif", maxWidth: W * 0.5, overflowWrap: "anywhere", wordBreak: "break-all" }} title="Braille reference">{toBraille(cfg.range)}</div>}
-      {qrText && <div ref={qrRef} style={at(pos.qr)}><Qr text={qrText} size={Math.max(u * 14, 0.9 * CSS_PX_PER_IN)} /></div>}
+      {showBr && <div ref={brRef} data-part="braille" style={{ ...at(pos.br, "braille"), background: "#fff", color: "#111", borderRadius: u, padding: `${u}px ${u * 2}px`, fontSize: u * 4, lineHeight: 1.1, fontFamily: "system-ui, sans-serif", maxWidth: W * 0.5, overflowWrap: "anywhere", wordBreak: "break-all" }} title="Braille reference">{toBraille(cfg.range)}</div>}
+      {qrText && <div ref={qrRef} data-part="qr" style={at(pos.qr, "qr")}><Qr text={qrText} size={Math.max(u * 14, 0.9 * CSS_PX_PER_IN)} /></div>}
     </div>
   );
 });

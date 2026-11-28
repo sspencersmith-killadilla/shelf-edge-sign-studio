@@ -12,8 +12,8 @@ import { Undo2, Redo2, Languages, X, BookOpen } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { LANGS, LangContext, translate, type Lang } from "@/lib/signage/i18n";
 import { SignRenderer } from "./SignRenderer";
-import { CURVABLE, ELEMENT_LABELS, moveElement } from "@/lib/signage/layout";
-import { Grid3x3, RotateCcw } from "lucide-react";
+import { CURVABLE, ELEMENT_LABELS, moveElement, partsForTemplate, setElementHidden, type ElementLayout } from "@/lib/signage/layout";
+import { Grid3x3, RotateCcw, Trash2 } from "lucide-react";
 import { runPreflight, type Issue } from "@/lib/signage/preflight";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ClipboardCheck, AlertTriangle, CheckCircle2 } from "lucide-react";
@@ -101,8 +101,9 @@ export function Studio() {
   const drag = useRef<{ x: number; y: number } | null>(null);
   const elDrag = useRef<{ n: string; sx: number; sy: number; ox: number; oy: number; m: boolean } | null>(null);
   const [sel, setSel] = useState<string | null>(null);
-  const grid = cfg.grid ?? 0.25;
-  const setEl = (n: string, p: Partial<{ x: number; y: number; s: number; curve: number }>) => setCfg((c) => ({ ...c, layout: { ...c.layout, [n]: { x: 0, y: 0, ...c.layout?.[n], ...p } } }));
+  const grid = cfg.grid ?? 0.125;
+  const hiddenParts = Object.entries(cfg.layout ?? {}).filter(([, l]) => l.hidden);
+  const setEl = (n: string, p: Partial<ElementLayout>) => setCfg((c) => ({ ...c, layout: { ...c.layout, [n]: { x: 0, y: 0, ...c.layout?.[n], ...p } } }));
   const resetEl = (n: string) => setCfg((c) => { const l = { ...c.layout }; delete l[n]; return { ...c, layout: l }; });
 
   const render = async () => {
@@ -229,7 +230,6 @@ export function Studio() {
                 elDrag.current = { n, sx: e.clientX, sy: e.clientY, ox: l?.x ?? 0, oy: l?.y ?? 0, m: false }; setSel(n);
                 (e.currentTarget as Element).setPointerCapture?.(e.pointerId); e.stopPropagation(); return;
               }
-              if (!(e.target as Element).closest?.("[data-elpanel]")) setSel(null);
               pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); drag.current = { x: e.clientX - offset.x, y: e.clientY - offset.y }; (e.target as Element).setPointerCapture?.(e.pointerId); }}
             onPointerMove={(e) => {
               const d = elDrag.current;
@@ -255,19 +255,28 @@ export function Studio() {
               </div>)}
             </div>
             {guides && <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3 rounded-md bg-card/90 px-3 py-1.5 text-[11px] shadow-sm"><span className="flex items-center gap-1"><span className="guide-bleed inline-block size-2.5 border" />Bleed 0.125"</span><span className="flex items-center gap-1"><span className="guide-safe inline-block size-2.5 border" />Safe 0.25"</span></div>}
-            <div data-elpanel onPointerDown={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 w-60 space-y-2 rounded-md border border-border bg-card/95 p-2.5 text-xs shadow-sm">
+            <div data-elpanel onPointerDown={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 max-h-[calc(100%-1.5rem)] w-64 space-y-2 overflow-y-auto rounded-md border border-border bg-card/95 p-2.5 text-xs shadow-sm">
               <label className="flex items-center gap-2 font-medium"><Grid3x3 className="size-3.5" />Snap grid
                 <select aria-label="Snap grid" value={grid} onChange={(e) => set({ grid: Number(e.target.value) })} className="ml-auto rounded border border-border bg-card px-1 py-0.5">
-                  {[[0, "Off"], [0.125, '1/8"'], [0.25, '1/4"'], [0.5, '1/2"'], [1, '1"']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  {[[0, "Off"], [0.0625, '1/16"'], [0.125, '1/8"'], [0.25, '1/4"'], [0.5, '1/2"']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select></label>
+              <details data-element-picker className="rounded border border-border bg-card px-1.5 py-1">
+                <summary className="cursor-pointer select-none">{sel ? (ELEMENT_LABELS[sel] ?? sel) : "Select an element…"}</summary>
+                <div className="mt-1 grid max-h-40 grid-cols-2 gap-1 overflow-y-auto border-t border-border pt-1">
+                  {partsForTemplate(cfg.template).map((n) => <button type="button" data-element={n} key={n} className={`rounded px-1 py-1 text-left hover:bg-muted ${sel === n ? "bg-accent font-medium" : ""}`} onClick={(e) => { setSel(n); e.currentTarget.closest("details")?.removeAttribute("open"); }}>{ELEMENT_LABELS[n] ?? n}</button>)}
+                </div>
+              </details>
               {sel ? (<div className="space-y-2 border-t border-border pt-2">
                 <div className="flex items-center font-semibold">{ELEMENT_LABELS[sel] ?? sel}<button className="ml-auto text-muted-foreground hover:text-foreground" aria-label="Deselect" onClick={() => setSel(null)}><X className="size-3.5" /></button></div>
-                <label className="block">Size {Math.round((cfg.layout?.[sel]?.s ?? 1) * 100)}%<input type="range" className="w-full" min={0.3} max={3} step={0.05} value={cfg.layout?.[sel]?.s ?? 1} onChange={(e) => setEl(sel, { s: Number(e.target.value) })} /></label>
-                {CURVABLE.includes(sel) && <label className="block">Curve {cfg.layout?.[sel]?.curve ?? 0}°<input type="range" className="w-full" min={-300} max={300} step={5} value={cfg.layout?.[sel]?.curve ?? 0} onChange={(e) => setEl(sel, { curve: Number(e.target.value) })} /></label>}
-                <div className="grid grid-cols-4 gap-1">{([["←", -1, 0], ["→", 1, 0], ["↑", 0, -1], ["↓", 0, 1]] as const).map(([l, dx, dy]) => <button key={l} aria-label={`Nudge ${l}`} className="rounded border border-border py-0.5 hover:bg-muted" onClick={() => { const c = cfg.layout?.[sel]; const st = grid || 0.0625; setCfg((cc) => ({ ...cc, layout: moveElement(cc.layout, sel, (c?.x ?? 0) + dx * st, (c?.y ?? 0) + dy * st, grid) })); }}>{l}</button>)}</div>
+                <label className="block">Size {Math.round((cfg.layout?.[sel]?.s ?? 1) * 100)}%<input aria-label="Element size" type="range" className="w-full" min={0.3} max={3} step={0.05} value={cfg.layout?.[sel]?.s ?? 1} onChange={(e) => setEl(sel, { s: Number(e.target.value) })} /></label>
+                <label className="block">Rotation ({cfg.layout?.[sel]?.r ?? 0}°)<span className="mt-1 flex items-center gap-2"><input aria-label="Rotation degrees" type="number" step={1} value={cfg.layout?.[sel]?.r ?? 0} onChange={(e) => setEl(sel, { r: Number(e.target.value) })} className="w-20 rounded border border-border bg-card px-1.5 py-1" /><input aria-label="Rotation slider" type="range" className="min-w-0 flex-1" min={-180} max={180} step={1} value={Math.max(-180, Math.min(180, cfg.layout?.[sel]?.r ?? 0))} onChange={(e) => setEl(sel, { r: Number(e.target.value) })} /></span></label>
+                {CURVABLE.includes(sel) && <label className="block">Curve {cfg.layout?.[sel]?.curve ?? 0}°<input aria-label="Curve" type="range" className="w-full" min={-300} max={300} step={5} value={cfg.layout?.[sel]?.curve ?? 0} onChange={(e) => setEl(sel, { curve: Number(e.target.value) })} /></label>}
+                <div className="grid grid-cols-4 gap-1">{([["←", -1, 0], ["→", 1, 0], ["↑", 0, -1], ["↓", 0, 1]] as const).map(([l, dx, dy]) => <button key={l} aria-label={`Nudge ${l}`} className="rounded border border-border py-0.5 hover:bg-muted" onClick={() => { const c = cfg.layout?.[sel]; const st = grid || 0.03125; setCfg((cc) => ({ ...cc, layout: moveElement(cc.layout, sel, (c?.x ?? 0) + dx * st, (c?.y ?? 0) + dy * st, grid) })); }}>{l}</button>)}</div>
+                <button className="flex w-full items-center justify-center gap-1 rounded border border-destructive/40 py-1 text-destructive hover:bg-destructive/10" onClick={() => { setCfg((c) => ({ ...c, layout: setElementHidden(c.layout, sel) })); setSel(null); }}><Trash2 className="size-3" />Remove this element</button>
                 <button className="flex w-full items-center justify-center gap-1 rounded border border-border py-1 hover:bg-muted" onClick={() => resetEl(sel)}><RotateCcw className="size-3" />Reset this element</button>
-              </div>) : <p className="text-muted-foreground">Click any text, icon or arrow on the sign to move, resize or curve it.</p>}
-              {cfg.layout && Object.keys(cfg.layout).length > 0 && <button className="w-full rounded py-0.5 text-muted-foreground underline hover:text-foreground" onClick={() => set({ layout: {} })}>Reset all positions</button>}
+              </div>) : <p className="text-muted-foreground">Click any element on the sign, or select it by name, to move, rotate, resize, curve or remove it.</p>}
+              {hiddenParts.length > 0 && <div className="space-y-1 border-t border-border pt-2"><div className="font-medium">Removed elements</div>{hiddenParts.map(([n]) => <div key={n} className="flex items-center gap-1 text-muted-foreground"><span className="min-w-0 flex-1 truncate">{ELEMENT_LABELS[n] ?? n}</span><button className="text-primary hover:underline" onClick={() => setCfg((c) => ({ ...c, layout: setElementHidden(c.layout, n, false) }))}>Restore</button></div>)}</div>}
+              {cfg.layout && Object.keys(cfg.layout).length > 0 && <button className="w-full rounded py-0.5 text-muted-foreground underline hover:text-foreground" onClick={() => { set({ layout: {} }); setSel(null); }}>Reset all element changes</button>}
             </div>
             <div className="pointer-events-none absolute bottom-3 right-3 rounded-md bg-card/90 px-3 py-1.5 text-[11px] text-muted-foreground shadow-sm"><Maximize className="mr-1 inline size-3" />Drag to pan · Ctrl/⌘ + scroll to zoom</div>
           </main>

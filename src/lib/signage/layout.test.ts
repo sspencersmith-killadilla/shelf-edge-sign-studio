@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { snap, moveElement } from "./layout";
+import { snap, moveElement, setElementHidden } from "./layout";
 import { paletteFromPixels } from "./photoPalette";
 import { contrastRatio } from "./contrast";
 
@@ -8,6 +8,15 @@ describe("snap grid", () => {
   it("grid 0 leaves position free", () => { expect(snap(1.137, 0)).toBe(1.137); });
   it("moveElement stores snapped offsets per element", () => {
     expect(moveElement({ title: { x: 0, y: 0, s: 1.5 } }, "title", 0.9, 2.1, 0.5)).toEqual({ title: { x: 1, y: 2, s: 1.5 } });
+  });
+  it("supports the new 1/16-inch grid without rounding away 1/16", () => { expect(snap(0.1, 0.0625)).toBe(0.125); expect(snap(0.0625, 0.0625)).toBe(0.0625); });
+  it("moving preserves rotation and removal state", () => {
+    expect(moveElement({ title: { x: 0, y: 0, r: 37, hidden: true } }, "title", 0.2, 0.2, 0.125)).toEqual({ title: { x: 0.25, y: 0.25, r: 37, hidden: true } });
+  });
+  it("removal is reversible without losing position or rotation", () => {
+    const hidden = setElementHidden({ title: { x: 1, y: 2, r: 45 } }, "title");
+    expect(hidden["title"]).toEqual({ x: 1, y: 2, r: 45, hidden: true });
+    expect(setElementHidden(hidden, "title", false)["title"]).toEqual({ x: 1, y: 2, r: 45, hidden: false });
   });
 });
 
