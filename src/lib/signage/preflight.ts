@@ -2,17 +2,6 @@ import type { SignConfig } from "./types";
 import { CSS_PX_PER_IN, SIZE_PRESETS, exportPixelRatio } from "./size";
 
 export interface Issue { level: "error" | "warn"; title: string; detail: string }
-export const MIN_BG_DPI = 150;
-
-/** Effective print resolution of a background photo as it is laid out on the sign. */
-export function backgroundDpi(nw: number, nh: number, cfg: Pick<SignConfig, "width" | "height" | "imageFit">) {
-  if (cfg.imageFit === "tile") {
-    const tileIn = (Math.min(cfg.width, cfg.height) * CSS_PX_PER_IN / 100 * 30) / CSS_PX_PER_IN;
-    return Math.round(nw / tileIn);
-  }
-  const s = cfg.imageFit === "cover" ? Math.max(cfg.width / nw, cfg.height / nh) : Math.min(cfg.width / nw, cfg.height / nh);
-  return Math.round(1 / s);
-}
 
 /** Page-size problems: preset label not matching the dimensions, or export falling below 300 DPI. */
 export function pageSizeIssues(cfg: Pick<SignConfig, "sizePreset" | "width" | "height">): Issue[] {
@@ -79,7 +68,6 @@ export async function runPreflight(node: HTMLElement, cfg: SignConfig): Promise<
   if (cfg.image) {
     const s = await imageSize(cfg.image);
     if (!s) out.push({ level: "error", title: "Background photo won't load", detail: "Upload the photo again." });
-    else { const dpi = backgroundDpi(s.w, s.h, cfg); if (dpi < MIN_BG_DPI) out.push({ level: "warn", title: "Low-resolution background", detail: `The photo prints at about ${dpi} DPI (${s.w} × ${s.h} px). Aim for ${MIN_BG_DPI}+ DPI so it isn't blurry.` }); }
   }
   out.push(...pageSizeIssues(cfg));
   if (Math.abs(root.width / k - cfg.width * CSS_PX_PER_IN) > 1) out.push({ level: "error", title: "Rendered size is wrong", detail: "The preview doesn't match the chosen page size. Reload and try again." });

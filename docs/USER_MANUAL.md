@@ -44,7 +44,7 @@
 - The helper suggests a title, range wording, topic lines, footer and a size hierarchy, with a short reason. Review and press **Apply** to use it.
 
 ## 8. Preflight and printing
-- Before every export, **Preflight** checks for clipped text, text too close to the trim edge, characters the chosen font can't show, low-resolution backgrounds, overlapping QR/Braille, and size mismatches.
+- Before every export, **Preflight** checks for clipped text, text too close to the trim edge, characters the chosen font can't show, a background photo that won't load, overlapping QR/Braille, and size mismatches.
 - **Export PNG** saves a 300 DPI image. **Export PDF** saves an exact-size PDF. **Print** sends just the sign to your printer — set scale to 100% / "Actual size".
 - **Print-shop PDF** adds 0.125" bleed and crop marks. **Two-sided PDF** creates a back side with arrows mirrored.
 - Colors are designed on screen (RGB). Ask your print shop for a proof if exact brand colors matter.

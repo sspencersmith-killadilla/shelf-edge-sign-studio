@@ -59,7 +59,7 @@ describe("print helpers", () => {
 });
 
 import { placeOverlays } from "./placement";
-import { backgroundDpi, pageSizeIssues } from "./preflight";
+import { pageSizeIssues } from "./preflight";
 
 describe("overlay placement", () => {
   it("QR avoids text in the bottom-right corner", () => {
@@ -76,7 +76,6 @@ describe("overlay placement", () => {
 });
 
 describe("preflight rules", () => {
-  it("a 1200x1800 photo covering a 12x18 sign prints at 100 DPI", () => expect(backgroundDpi(1200, 1800, { width: 12, height: 18, imageFit: "cover" })).toBe(100));
   it("flags a Tabloid preset with 12x18 dimensions", () => expect(pageSizeIssues({ sizePreset: "tabloid", width: 12, height: 18 }).some((i) => i.level === "error")).toBe(true));
   it("accepts a landscape end-panel", () => expect(pageSizeIssues({ sizePreset: "end-panel", width: 18, height: 12 })).toEqual([]));
 });
