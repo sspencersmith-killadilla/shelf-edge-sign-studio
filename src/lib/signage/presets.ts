@@ -8,6 +8,7 @@ export const TEMPLATES: { id: TemplateId; name: string; blurb: string }[] = [
   { id: "wayfinding", name: "Wayfinding Split", blurb: "Side bar with aisle & arrow" },
   { id: "playful", name: "Playful Geometric", blurb: "Rounded shapes, badge" },
   { id: "overlay", name: "Full-Bleed Image", blurb: "Photo with glass card" },
+  { id: "blank", name: "Blank Page", blurb: "Start empty, add your own elements" },
 ];
 
 interface Collection { id: CollectionId; name: string; title: string; range: string; sub: string; icon: string; palette: Palette; template: TemplateId; headingFont: string; bodyFont: string }

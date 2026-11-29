@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type { SavedSign, SignConfig } from "@/lib/signage/types";
 import { DEFAULT_CONFIG } from "@/lib/signage/presets";
+import { SIGN_ICONS } from "@/lib/signage/icons";
 import { FONTS, ensureFont } from "@/lib/signage/fonts";
 import { CSS_PX_PER_IN, exportPixelRatio, fmtSize, type Unit } from "@/lib/signage/size";
 import { loadBrand, loadSaved, persistSaved } from "@/lib/signage/storage";
@@ -12,7 +13,7 @@ import { Undo2, Redo2, Languages, X, BookOpen } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { LANGS, LangContext, translate, type Lang } from "@/lib/signage/i18n";
 import { SignRenderer } from "./SignRenderer";
-import { CURVABLE, ELEMENT_LABELS, moveElement, partsForTemplate, setElementHidden, type ElementLayout } from "@/lib/signage/layout";
+import { CURVABLE, CUSTOM_LABELS, customLabel, newCustomElement, type CustomElement, type CustomKind, ELEMENT_LABELS, moveElement, partsForTemplate, setElementHidden, type ElementLayout } from "@/lib/signage/layout";
 import { Grid3x3, RotateCcw, Trash2 } from "lucide-react";
 import { runPreflight, type Issue } from "@/lib/signage/preflight";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -104,6 +105,12 @@ export function Studio() {
   const grid = cfg.grid ?? 0.125;
   const hiddenParts = Object.entries(cfg.layout ?? {}).filter(([, l]) => l.hidden);
   const setEl = (n: string, p: Partial<ElementLayout>) => setCfg((c) => ({ ...c, layout: { ...c.layout, [n]: { x: 0, y: 0, ...c.layout?.[n], ...p } } }));
+  const lbl = (n: string) => ELEMENT_LABELS[n] ?? customLabel(cfg.elements, n) ?? n;
+  const selCustom = cfg.elements?.find((e) => e.id === sel);
+  const addCustom = (k: CustomKind) => { const id = `el-${Date.now().toString(36)}`; setCfg((c) => ({ ...c, elements: [...(c.elements ?? []), newCustomElement(k, id, c.width, c.height, k === "text" ? c.palette.text : c.palette.primary)] })); setSel(id); };
+  const patchCustom = (id: string, p: Partial<CustomElement>) => setCfg((c) => ({ ...c, elements: (c.elements ?? []).map((e) => (e.id === id ? { ...e, ...p } : e)) }));
+  const deleteCustom = (id: string) => { setCfg((c) => { const l = { ...c.layout }; delete l[id]; return { ...c, layout: l, elements: (c.elements ?? []).filter((e) => e.id !== id) }; }); setSel(null); };
+  const startBlank = () => { setCfg((c) => ({ ...c, template: "blank", elements: [], layout: {}, image: null, qr: "", braille: false })); setSel(null); };
   const resetEl = (n: string) => setCfg((c) => { const l = { ...c.layout }; delete l[n]; return { ...c, layout: l }; });
 
   const render = async () => {
@@ -261,21 +268,36 @@ export function Studio() {
                   {[[0, "Off"], [0.0625, '1/16"'], [0.125, '1/8"'], [0.25, '1/4"'], [0.5, '1/2"']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select></label>
               <details data-element-picker className="rounded border border-border bg-card px-1.5 py-1">
-                <summary className="cursor-pointer select-none">{sel ? (ELEMENT_LABELS[sel] ?? sel) : "Select an element…"}</summary>
+                <summary className="cursor-pointer select-none">{sel ? lbl(sel) : "Select an element…"}</summary>
                 <div className="mt-1 grid max-h-40 grid-cols-2 gap-1 overflow-y-auto border-t border-border pt-1">
-                  {partsForTemplate(cfg.template).map((n) => <button type="button" data-element={n} key={n} className={`rounded px-1 py-1 text-left hover:bg-muted ${sel === n ? "bg-accent font-medium" : ""}`} onClick={(e) => { setSel(n); e.currentTarget.closest("details")?.removeAttribute("open"); }}>{ELEMENT_LABELS[n] ?? n}</button>)}
+                  {[...partsForTemplate(cfg.template), ...(cfg.elements ?? []).map((e) => e.id)].map((n) => <button type="button" data-element={n} key={n} className={`rounded px-1 py-1 text-left hover:bg-muted ${sel === n ? "bg-accent font-medium" : ""}`} onClick={(e) => { setSel(n); e.currentTarget.closest("details")?.removeAttribute("open"); }}>{lbl(n)}</button>)}
                 </div>
               </details>
+              <div className="space-y-1">
+                <div className="font-medium">Add element</div>
+                <div className="grid grid-cols-5 gap-1">{(Object.keys(CUSTOM_LABELS) as CustomKind[]).map((k) => <button key={k} type="button" aria-label={`Add ${CUSTOM_LABELS[k].toLowerCase()}`} className="rounded border border-border py-1 hover:bg-muted" onClick={() => addCustom(k)}>{CUSTOM_LABELS[k]}</button>)}</div>
+                {cfg.template !== "blank" && <button type="button" className="w-full rounded border border-dashed border-border py-1 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={startBlank}>Start with a blank page</button>}
+              </div>
               {sel ? (<div className="space-y-2 border-t border-border pt-2">
-                <div className="flex items-center font-semibold">{ELEMENT_LABELS[sel] ?? sel}<button className="ml-auto text-muted-foreground hover:text-foreground" aria-label="Deselect" onClick={() => setSel(null)}><X className="size-3.5" /></button></div>
+                <div className="flex items-center font-semibold">{lbl(sel)}<button className="ml-auto text-muted-foreground hover:text-foreground" aria-label="Deselect" onClick={() => setSel(null)}><X className="size-3.5" /></button></div>
                 <label className="block">Size {Math.round((cfg.layout?.[sel]?.s ?? 1) * 100)}%<input aria-label="Element size" type="range" className="w-full" min={0.3} max={3} step={0.05} value={cfg.layout?.[sel]?.s ?? 1} onChange={(e) => setEl(sel, { s: Number(e.target.value) })} /></label>
                 <label className="block">Rotation ({cfg.layout?.[sel]?.r ?? 0}°)<span className="mt-1 flex items-center gap-2"><input aria-label="Rotation degrees" type="number" step={1} value={cfg.layout?.[sel]?.r ?? 0} onChange={(e) => setEl(sel, { r: Number(e.target.value) })} className="w-20 rounded border border-border bg-card px-1.5 py-1" /><input aria-label="Rotation slider" type="range" className="min-w-0 flex-1" min={-180} max={180} step={1} value={Math.max(-180, Math.min(180, cfg.layout?.[sel]?.r ?? 0))} onChange={(e) => setEl(sel, { r: Number(e.target.value) })} /></span></label>
-                {CURVABLE.includes(sel) && <label className="block">Curve {cfg.layout?.[sel]?.curve ?? 0}°<input aria-label="Curve" type="range" className="w-full" min={-300} max={300} step={5} value={cfg.layout?.[sel]?.curve ?? 0} onChange={(e) => setEl(sel, { curve: Number(e.target.value) })} /></label>}
+                {selCustom && <div className="space-y-1.5">
+                  {selCustom.kind === "text" && <textarea aria-label="Element text" rows={2} value={selCustom.text ?? ""} onChange={(e) => patchCustom(selCustom.id, { text: e.target.value })} className="w-full rounded border border-border bg-card px-1.5 py-1" />}
+                  {selCustom.kind === "text" && <div className="flex gap-1"><select aria-label="Element font" value={selCustom.font ?? "heading"} onChange={(e) => patchCustom(selCustom.id, { font: e.target.value as "heading" | "body" })} className="flex-1 rounded border border-border bg-card px-1 py-0.5"><option value="heading">Heading font</option><option value="body">Body font</option></select><label className="flex items-center gap-1"><input type="checkbox" checked={!!selCustom.bold} onChange={(e) => patchCustom(selCustom.id, { bold: e.target.checked })} />Bold</label></div>}
+                  {selCustom.kind === "icon" && <select aria-label="Element icon" value={selCustom.icon} onChange={(e) => patchCustom(selCustom.id, { icon: e.target.value })} className="w-full rounded border border-border bg-card px-1 py-0.5">{SIGN_ICONS.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</select>}
+                  <label className="flex items-center gap-2">Color<input aria-label="Element color" type="color" value={selCustom.color} onChange={(e) => patchCustom(selCustom.id, { color: e.target.value })} className="ml-auto h-6 w-10" /></label>
+                  <div className="grid grid-cols-2 gap-1">
+                    <label>{selCustom.kind === "text" ? "Text height" : "Width"} (in)<input aria-label={selCustom.kind === "text" ? "Text height" : "Element width"} type="number" min={0.05} step={0.125} value={selCustom.kind === "text" ? selCustom.h : selCustom.w} onChange={(e) => { const v = Math.max(0.05, Number(e.target.value) || 0.05); patchCustom(selCustom.id, selCustom.kind === "text" ? { h: v } : { w: v }); }} className="w-full rounded border border-border bg-card px-1 py-0.5" /></label>
+                    <label>{selCustom.kind === "text" ? "Box width" : "Height"} (in)<input aria-label={selCustom.kind === "text" ? "Text box width" : "Element height"} type="number" min={0.05} step={0.125} value={selCustom.kind === "text" ? selCustom.w : selCustom.h} onChange={(e) => { const v = Math.max(0.05, Number(e.target.value) || 0.05); patchCustom(selCustom.id, selCustom.kind === "text" ? { w: v } : { h: v }); }} className="w-full rounded border border-border bg-card px-1 py-0.5" /></label>
+                  </div>
+                </div>}
+                {(CURVABLE.includes(sel) || selCustom?.kind === "text") && <label className="block">Curve {cfg.layout?.[sel]?.curve ?? 0}°<input aria-label="Curve" type="range" className="w-full" min={-300} max={300} step={5} value={cfg.layout?.[sel]?.curve ?? 0} onChange={(e) => setEl(sel, { curve: Number(e.target.value) })} /></label>}
                 <div className="grid grid-cols-4 gap-1">{([["←", -1, 0], ["→", 1, 0], ["↑", 0, -1], ["↓", 0, 1]] as const).map(([l, dx, dy]) => <button key={l} aria-label={`Nudge ${l}`} className="rounded border border-border py-0.5 hover:bg-muted" onClick={() => { const c = cfg.layout?.[sel]; const st = grid || 0.03125; setCfg((cc) => ({ ...cc, layout: moveElement(cc.layout, sel, (c?.x ?? 0) + dx * st, (c?.y ?? 0) + dy * st, grid) })); }}>{l}</button>)}</div>
-                <button className="flex w-full items-center justify-center gap-1 rounded border border-destructive/40 py-1 text-destructive hover:bg-destructive/10" onClick={() => { setCfg((c) => ({ ...c, layout: setElementHidden(c.layout, sel) })); setSel(null); }}><Trash2 className="size-3" />Remove this element</button>
+                <button className="flex w-full items-center justify-center gap-1 rounded border border-destructive/40 py-1 text-destructive hover:bg-destructive/10" onClick={() => { if (selCustom) { deleteCustom(sel); return; } setCfg((c) => ({ ...c, layout: setElementHidden(c.layout, sel) })); setSel(null); }}><Trash2 className="size-3" />{selCustom ? "Delete this element" : "Remove this element"}</button>
                 <button className="flex w-full items-center justify-center gap-1 rounded border border-border py-1 hover:bg-muted" onClick={() => resetEl(sel)}><RotateCcw className="size-3" />Reset this element</button>
               </div>) : <p className="text-muted-foreground">Click any element on the sign, or select it by name, to move, rotate, resize, curve or remove it.</p>}
-              {hiddenParts.length > 0 && <div className="space-y-1 border-t border-border pt-2"><div className="font-medium">Removed elements</div>{hiddenParts.map(([n]) => <div key={n} className="flex items-center gap-1 text-muted-foreground"><span className="min-w-0 flex-1 truncate">{ELEMENT_LABELS[n] ?? n}</span><button className="text-primary hover:underline" onClick={() => setCfg((c) => ({ ...c, layout: setElementHidden(c.layout, n, false) }))}>Restore</button></div>)}</div>}
+              {hiddenParts.length > 0 && <div className="space-y-1 border-t border-border pt-2"><div className="font-medium">Removed elements</div>{hiddenParts.map(([n]) => <div key={n} className="flex items-center gap-1 text-muted-foreground"><span className="min-w-0 flex-1 truncate">{lbl(n)}</span><button className="text-primary hover:underline" onClick={() => setCfg((c) => ({ ...c, layout: setElementHidden(c.layout, n, false) }))}>Restore</button></div>)}</div>}
               {cfg.layout && Object.keys(cfg.layout).length > 0 && <button className="w-full rounded py-0.5 text-muted-foreground underline hover:text-foreground" onClick={() => { set({ layout: {} }); setSel(null); }}>Reset all element changes</button>}
             </div>
             <div className="pointer-events-none absolute bottom-3 right-3 rounded-md bg-card/90 px-3 py-1.5 text-[11px] text-muted-foreground shadow-sm"><Maximize className="mr-1 inline size-3" />Drag to pan · Ctrl/⌘ + scroll to zoom</div>

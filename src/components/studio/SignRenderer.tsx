@@ -190,7 +190,22 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
         </div>
       );
       break;
+    case "blank":
+      content = null;
+      break;
   }
+  const customEls = (cfg.elements ?? []).map((e) => {
+    if (isHidden(e.id)) return null;
+    const box: CSSProperties = { position: "absolute", left: e.x0 * CSS_PX_PER_IN, top: e.y0 * CSS_PX_PER_IN, width: e.w * CSS_PX_PER_IN, zIndex: 5, ...tx(e.id) };
+    const h = e.h * CSS_PX_PER_IN;
+    if (e.kind === "text") {
+      const s: CSSProperties = { fontFamily: e.font === "body" ? body : head, fontWeight: e.bold ? 800 : 400, fontSize: h * 0.8, lineHeight: 1.1, color: e.color, textAlign: ta, whiteSpace: "pre-wrap" };
+      const curve = cfg.layout?.[e.id]?.curve;
+      return <div key={e.id} style={{ ...box, ...(curve ? { display: "flex", justifyContent: "center", color: e.color } : s) }} data-part={e.id} data-txt={e.id}>{curve ? <CurvedText text={e.text ?? ""} style={s} deg={curve} /> : e.text}</div>;
+    }
+    if (e.kind === "icon") { const I = ICON_MAP[e.icon ?? ""] ?? BookOpen; return <div key={e.id} style={{ ...box, display: "flex", justifyContent: "center" }} data-part={e.id}><I size={Math.min(e.w, e.h) * CSS_PX_PER_IN} color={e.color} strokeWidth={1.8} /></div>; }
+    return <div key={e.id} style={{ ...box, height: h, background: e.color, borderRadius: e.kind === "circle" ? "50%" : e.kind === "line" ? h / 2 : 0 }} data-part={e.id} />;
+  });
 
   const rootRef = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => rootRef.current as HTMLDivElement);
@@ -218,6 +233,7 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
     <div ref={rootRef} style={root} data-sign data-overlap={pos.overlap ? "1" : undefined}>
       {bgImg}{tint}
       {content}
+      {customEls}
       {frame}
       {showBr && <div ref={brRef} data-part="braille" style={{ ...at(pos.br, "braille"), background: "#fff", color: "#111", borderRadius: u, padding: `${u}px ${u * 2}px`, fontSize: u * 4, lineHeight: 1.1, fontFamily: "system-ui, sans-serif", maxWidth: W * 0.5, overflowWrap: "anywhere", wordBreak: "break-all" }} title="Braille reference">{toBraille(cfg.range)}</div>}
       {qrText && <div ref={qrRef} data-part="qr" style={at(pos.qr, "qr")}><Qr text={qrText} size={Math.max(u * 14, 0.9 * CSS_PX_PER_IN)} /></div>}

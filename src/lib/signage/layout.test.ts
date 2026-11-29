@@ -33,3 +33,12 @@ describe("photo palette", () => {
     expect(b!).toBeGreaterThan(r!);
   });
 });
+
+import { newCustomElement, partsForTemplate as parts2 } from "./layout";
+describe("custom elements", () => {
+  it("centers a new element on the sign", () => {
+    const e = newCustomElement("box", "a", 12, 18, "#000");
+    expect(e.x0 + e.w / 2).toBeCloseTo(6); expect(e.y0 + e.h / 2).toBeCloseTo(9);
+  });
+  it("blank template has no built-in decorations", () => { expect(parts2("blank")).toEqual(["frame", "qr", "braille"]); });
+});

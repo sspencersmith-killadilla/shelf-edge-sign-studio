@@ -22,7 +22,7 @@ const TEMPLATE_PARTS: Record<string, string[]> = {
   playful: ["circle", "square", "dot", "icon-badge", "range-badge"],
   overlay: ["scrim", "glass-card", "card-accent"],
 };
-export function partsForTemplate(template: string) { return [...COMMON_PARTS, ...(TEMPLATE_PARTS[template] ?? [])]; }
+export function partsForTemplate(template: string) { if (template === "blank") return ["frame", "qr", "braille"]; return [...COMMON_PARTS, ...(TEMPLATE_PARTS[template] ?? [])]; }
 
 /** Snaps a value in inches to the nearest grid step; a step of 0 disables snapping. */
 export function snap(v: number, step: number) {
@@ -55,4 +55,25 @@ export function arcGeometry(textWidth: number, fontSize: number, deg: number) {
   if (deg > 0) { const yEnd = sag + fontSize * 1.1; d = `M ${x1} ${yEnd} A ${r} ${r} 0 ${large} 1 ${x2} ${yEnd}`; }
   else { const yEnd = fontSize * 1.1; d = `M ${x1} ${yEnd} A ${r} ${r} 0 ${large} 0 ${x2} ${yEnd}`; }
   return { w, h, d, r };
+}
+
+/** A free-form element added by staff (used for blank, fully custom panels). Positions and sizes are in inches. */
+export type CustomKind = "text" | "box" | "circle" | "line" | "icon";
+export interface CustomElement { id: string; kind: CustomKind; x0: number; y0: number; w: number; h: number; color: string; text?: string; font?: "heading" | "body"; bold?: boolean; icon?: string }
+export const CUSTOM_LABELS: Record<CustomKind, string> = { text: "Text", box: "Box", circle: "Circle", line: "Line", icon: "Icon" };
+
+/** Creates a new element centered on a sign of the given size (inches). */
+export function newCustomElement(kind: CustomKind, id: string, signW: number, signH: number, color: string): CustomElement {
+  const dims: Record<CustomKind, [number, number]> = { text: [Math.min(signW * 0.8, 8), 1], box: [Math.min(signW * 0.5, 4), Math.min(signH * 0.2, 3)], circle: [3, 3], line: [Math.min(signW * 0.7, 6), 0.125], icon: [2, 2] };
+  const [w, h] = dims[kind];
+  const el: CustomElement = { id, kind, w, h, x0: Math.round(((signW - w) / 2) * 100) / 100, y0: Math.round(((signH - h) / 2) * 100) / 100, color };
+  if (kind === "text") { el.text = "NEW TEXT"; el.font = "heading"; el.bold = true; }
+  if (kind === "icon") el.icon = "BookOpen";
+  return el;
+}
+
+export function customLabel(els: CustomElement[] | undefined, id: string) {
+  const i = els?.findIndex((e) => e.id === id) ?? -1; const e = els?.[i];
+  if (!e) return undefined;
+  return e.kind === "text" && e.text ? `Text: ${e.text.slice(0, 18)}` : `${CUSTOM_LABELS[e.kind]} ${i + 1}`;
 }

@@ -1,4 +1,4 @@
-export type TemplateId = "civic" | "editorial" | "wayfinding" | "playful" | "overlay";
+export type TemplateId = "civic" | "editorial" | "wayfinding" | "playful" | "overlay" | "blank";
 export type Arrow = "none" | "left" | "right" | "up" | "down" | "both";
 export type Align = "left" | "center" | "right";
 export type Frame = "none" | "thin" | "thick" | "double";
@@ -49,6 +49,7 @@ export interface SignConfig {
   braille?: boolean;
   layout?: import("./layout").Layout;
   grid?: number;
+  elements?: import("./layout").CustomElement[];
 }
 
 export interface SavedSign { id: string; name: string; savedAt: number; config: SignConfig }

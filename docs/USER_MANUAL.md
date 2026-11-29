@@ -68,3 +68,7 @@ On the Content tab, open **Icon** and choose **Upload your own icon**. SVG, PNG,
 
 ## Matching colors to a photo
 When you upload a background photo on the Style tab, the sign colors are picked from the photo automatically (untick "Match sign colors to uploaded photo" to keep your colors). **Match colors to this photo** re-applies it any time. Text colors are checked for readable contrast.
+
+## Building a fully custom panel
+
+Choose **Blank Page** on the Style tab, or click **Start with a blank page** in the element panel over the preview. Use **Add element** to place text, boxes, circles, lines and icons. Each one can be moved on the snap grid, resized, rotated, recolored and (for text) curved. **Delete this element** removes an added element for good. Added elements also work on top of any of the five templates.
