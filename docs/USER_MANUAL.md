@@ -63,6 +63,8 @@ Click any text, icon, arrow, band, frame, divider line, badge or decorative shap
 
 With an element selected you can change its size, enter any rotation angle, nudge it with the arrow buttons, or use **Curve** to bend text along a round arc (positive arches up, negative curves down). **Remove this element** hides it without deleting its wording or settings. Restore removed elements from the list in the editing panel. **Reset this element** restores its original position, size, angle, curve and visibility; **Reset all element changes** resets the whole layout.
 
+**Editing text:** double-click any text on the sign to type right in it (press Esc or click away when done). When a text element is selected, the editing panel also lets you change its wording, font and color. On the Content tab, **Text fonts & colors** sets a font and color for each piece of sign text, and **Your text boxes** lists every text box you added so you can edit its wording, font and color from the left menu.
+
 ## Custom icons
 On the Content tab, open **Icon** and choose **Upload your own icon**. SVG, PNG, JPG and WebP files up to 2 MB are supported. The uploaded icon stays with the sign when you save, share or export it, and keeps its original colors. Choose any built-in icon instead, or use **Remove upload** to delete the uploaded file from the sign.
 

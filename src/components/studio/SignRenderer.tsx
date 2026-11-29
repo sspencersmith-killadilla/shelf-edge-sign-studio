@@ -41,10 +41,12 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
   const tf = (n: string): CSSProperties => ({ position: "relative", zIndex: 4, ...tx(n) });
   const Part = (n: string, style: CSSProperties, children?: ReactNode) => isHidden(n) ? null : <div style={{ ...style, ...tf(n) }} data-part={n}>{children}</div>;
   const D = (n: string, style: CSSProperties, baseRotate = 0) => isHidden(n) ? null : <div style={{ position: "absolute", ...style, ...tx(n, baseRotate) }} data-part={n} />;
-  const T = (s: CSSProperties, c: ReactNode, n?: string) => {
+  const ov = (n?: string): CSSProperties => { const l = n ? cfg.layout?.[n] : undefined; return { ...(l?.font ? { fontFamily: fontStack(l.font) } : {}), ...(l?.color ? { color: l.color } : {}) }; };
+  const T = (s0: CSSProperties, c: ReactNode, n?: string) => {
     if (n && isHidden(n)) return null;
+    const s = { ...s0, ...ov(n) };
     const curve = n ? cfg.layout?.[n]?.curve : 0;
-    if (n && curve && typeof c === "string") return <div style={{ ...tf(n), display: "flex", justifyContent: "center" }} data-part={n} data-txt={n}><CurvedText text={c} style={s} deg={curve} /></div>;
+    if (n && curve && typeof c === "string") return <div style={{ ...tf(n), display: "flex", justifyContent: "center", ...ov(n) }} data-part={n} data-txt={n}><CurvedText text={c} style={s} deg={curve} /></div>;
     return <div style={{ ...s, ...(n ? tf(n) : {}) }} data-txt={n} data-part={n}>{c}</div>;
   };
 
@@ -121,7 +123,7 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
           {D("side-bar", { left: 0, top: 0, bottom: 0, width: bar, background: p.primary, zIndex: 0 })}
           <div style={{ position: "relative", zIndex: 3, width: bar, color: p.background, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: `${pad}px ${u * 2}px`, boxSizing: "border-box" }}>
             {iconEl(bar * 0.4, p.accent)}
-            {aisleEl && !isHidden("aisle") && <div style={{ textAlign: "center", fontFamily: head, ...tf("aisle") }} data-txt="aisle" data-part="aisle">
+            {aisleEl && !isHidden("aisle") && <div style={{ textAlign: "center", fontFamily: head, ...tf("aisle"), ...ov("aisle") }} data-txt="aisle" data-part="aisle">
               <div style={{ fontSize: bar * 0.11, letterSpacing: "0.2em", fontWeight: 600 }}>{aisleEl.replace(/[\d\s]+$/, "") || "AISLE"}</div>
               <div style={{ fontSize: bar * 0.55, fontWeight: 800, lineHeight: 1, color: p.accent }}>{aisleEl.match(/\d+/)?.[0] ?? aisleEl}</div>
             </div>}
@@ -160,7 +162,7 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
             </div>
             {subEl}
             <div style={{ display: "flex", gap: u * 3, alignItems: "center" }}>
-              {aisleEl && !isHidden("aisle") && <div data-txt="aisle" data-part="aisle" style={{ ...tf("aisle"), border: `${u * 0.6}px solid ${p.primary}`, borderRadius: 999, padding: `${u}px ${u * 4}px`, fontWeight: 700, fontSize: bodySize, fontFamily: head, color: p.primary }}>{aisleEl}</div>}
+              {aisleEl && !isHidden("aisle") && <div data-txt="aisle" data-part="aisle" style={{ ...tf("aisle"), border: `${u * 0.6}px solid ${p.primary}`, borderRadius: 999, padding: `${u}px ${u * 4}px`, fontWeight: 700, fontSize: bodySize, fontFamily: head, color: p.primary, ...ov("aisle") }}>{aisleEl}</div>}
               {arrowEl(rangeSize * 0.7, p.primary)}
             </div>
             {zoneEl}{footerEl}
@@ -199,7 +201,7 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
     const box: CSSProperties = { position: "absolute", left: e.x0 * CSS_PX_PER_IN, top: e.y0 * CSS_PX_PER_IN, width: e.w * CSS_PX_PER_IN, zIndex: 5, ...tx(e.id) };
     const h = e.h * CSS_PX_PER_IN;
     if (e.kind === "text") {
-      const s: CSSProperties = { fontFamily: e.font === "body" ? body : head, fontWeight: e.bold ? 800 : 400, fontSize: h * 0.8, lineHeight: 1.1, color: e.color, textAlign: ta, whiteSpace: "pre-wrap" };
+      const s: CSSProperties = { fontFamily: e.font === "body" ? body : !e.font || e.font === "heading" ? head : fontStack(e.font), fontWeight: e.bold ? 800 : 400, fontSize: h * 0.8, lineHeight: 1.1, color: e.color, textAlign: ta, whiteSpace: "pre-wrap" };
       const curve = cfg.layout?.[e.id]?.curve;
       return <div key={e.id} style={{ ...box, ...(curve ? { display: "flex", justifyContent: "center", color: e.color } : s) }} data-part={e.id} data-txt={e.id}>{curve ? <CurvedText text={e.text ?? ""} style={s} deg={curve} /> : e.text}</div>;
     }

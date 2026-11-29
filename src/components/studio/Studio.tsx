@@ -19,6 +19,8 @@ import { runPreflight, type Issue } from "@/lib/signage/preflight";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ClipboardCheck, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Sidebar } from "./Sidebar";
+import { TextStyleControls, CUSTOM_FONT_BASE } from "./TextStyle";
+import { TEXT_FIELDS, isTextPart } from "@/lib/signage/layout";
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -102,6 +104,8 @@ export function Studio() {
   const drag = useRef<{ x: number; y: number } | null>(null);
   const elDrag = useRef<{ n: string; sx: number; sy: number; ox: number; oy: number; m: boolean } | null>(null);
   const [sel, setSel] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const lastTap = useRef<{ n: string; t: number } | null>(null);
   const grid = cfg.grid ?? 0.125;
   const hiddenParts = Object.entries(cfg.layout ?? {}).filter(([, l]) => l.hidden);
   const setEl = (n: string, p: Partial<ElementLayout>) => setCfg((c) => ({ ...c, layout: { ...c.layout, [n]: { x: 0, y: 0, ...c.layout?.[n], ...p } } }));
@@ -234,6 +238,8 @@ export function Studio() {
               const hit = (e.target as Element).closest?.("[data-part]") as HTMLElement | null;
               if (hit && signRef.current?.contains(hit)) { pts.current.clear();
                 const n = hit.dataset["part"]!; const l = cfg.layout?.[n];
+                const now = Date.now(), lt = lastTap.current; lastTap.current = { n, t: now };
+                if (lt && lt.n === n && now - lt.t < 450 && (isTextPart(n) || cfg.elements?.some((x) => x.id === n && x.kind === "text"))) { setSel(n); setEditing(n); e.stopPropagation(); return; }
                 elDrag.current = { n, sx: e.clientX, sy: e.clientY, ox: l?.x ?? 0, oy: l?.y ?? 0, m: false }; setSel(n);
                 (e.currentTarget as Element).setPointerCapture?.(e.pointerId); e.stopPropagation(); return;
               }
@@ -257,6 +263,7 @@ export function Studio() {
               {grid > 0 && (() => { const lw = 1 / zoom, st = grid * CSS_PX_PER_IN, ln = (c: string, o: number) => `linear-gradient(to right, ${c} ${o}px, ${c} ${o + lw}px, transparent ${o + lw}px), linear-gradient(to bottom, ${c} ${o}px, ${c} ${o + lw}px, transparent ${o + lw}px)`;
                 return <div data-snap-grid className="pointer-events-none absolute inset-0" style={{ zIndex: 20, backgroundImage: `${ln("rgba(0,0,0,0.28)", 0)}, ${ln("rgba(255,255,255,0.45)", lw)}`, backgroundSize: `${st}px ${st}px` }} />; })()}
               {sel && <SelBox root={signRef.current} n={sel} zoom={zoom} cfg={cfg} />}
+              {editing && <InlineEdit root={signRef.current} n={editing} zoom={zoom} cfg={cfg} value={isTextPart(editing) ? cfg[TEXT_FIELDS[editing]] : cfg.elements?.find((x) => x.id === editing)?.text ?? ""} onChange={(v) => { if (isTextPart(editing)) set({ [TEXT_FIELDS[editing]]: v }); else patchCustom(editing, { text: v }); }} onDone={() => setEditing(null)} />}
               {guides && (<div className="pointer-events-none absolute inset-0">
                 <div className="guide-bleed absolute" style={{ inset: b, borderWidth: 1 / zoom }} />
                 <div className="guide-safe absolute" style={{ inset: g, borderWidth: 1 / zoom }} />
@@ -285,7 +292,8 @@ export function Studio() {
                 <label className="block">Rotation ({cfg.layout?.[sel]?.r ?? 0}°)<span className="mt-1 flex items-center gap-2"><input aria-label="Rotation degrees" type="number" step={1} value={cfg.layout?.[sel]?.r ?? 0} onChange={(e) => setEl(sel, { r: Number(e.target.value) })} className="w-20 rounded border border-border bg-card px-1.5 py-1" /><input aria-label="Rotation slider" type="range" className="min-w-0 flex-1" min={-180} max={180} step={1} value={Math.max(-180, Math.min(180, cfg.layout?.[sel]?.r ?? 0))} onChange={(e) => setEl(sel, { r: Number(e.target.value) })} /></span></label>
                 {selCustom && <div className="space-y-1.5">
                   {selCustom.kind === "text" && <textarea aria-label="Element text" rows={2} value={selCustom.text ?? ""} onChange={(e) => patchCustom(selCustom.id, { text: e.target.value })} className="w-full rounded border border-border bg-card px-1.5 py-1" />}
-                  {selCustom.kind === "text" && <div className="flex gap-1"><select aria-label="Element font" value={selCustom.font ?? "heading"} onChange={(e) => patchCustom(selCustom.id, { font: e.target.value as "heading" | "body" })} className="flex-1 rounded border border-border bg-card px-1 py-0.5"><option value="heading">Heading font</option><option value="body">Body font</option></select><label className="flex items-center gap-1"><input type="checkbox" checked={!!selCustom.bold} onChange={(e) => patchCustom(selCustom.id, { bold: e.target.checked })} />Bold</label></div>}
+                  {selCustom.kind === "text" && <TextStyleControls font={selCustom.font ?? "heading"} color={selCustom.color} fallbackColor={selCustom.color} extraFonts={CUSTOM_FONT_BASE} onChange={(p) => patchCustom(selCustom.id, { ...(p.font !== undefined || "font" in p ? { font: p.font ?? "heading" } : {}), ...(p.color ? { color: p.color } : {}) })} />}
+                  {selCustom.kind === "text" && <label className="flex items-center gap-1"><input type="checkbox" checked={!!selCustom.bold} onChange={(e) => patchCustom(selCustom.id, { bold: e.target.checked })} />Bold</label>}
                   {selCustom.kind === "icon" && <select aria-label="Element icon" value={selCustom.icon} onChange={(e) => patchCustom(selCustom.id, { icon: e.target.value })} className="w-full rounded border border-border bg-card px-1 py-0.5">{SIGN_ICONS.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</select>}
                   <label className="flex items-center gap-2">Color<input aria-label="Element color" type="color" value={selCustom.color} onChange={(e) => patchCustom(selCustom.id, { color: e.target.value })} className="ml-auto h-6 w-10" /></label>
                   <div className="grid grid-cols-2 gap-1">
@@ -293,6 +301,11 @@ export function Studio() {
                     <label>{selCustom.kind === "text" ? "Box width" : "Height"} (in)<input aria-label={selCustom.kind === "text" ? "Text box width" : "Element height"} type="number" min={0.05} step={0.125} value={selCustom.kind === "text" ? selCustom.w : selCustom.h} onChange={(e) => { const v = Math.max(0.05, Number(e.target.value) || 0.05); patchCustom(selCustom.id, selCustom.kind === "text" ? { w: v } : { h: v }); }} className="w-full rounded border border-border bg-card px-1 py-0.5" /></label>
                   </div>
                 </div>}
+                {isTextPart(sel) && <div className="space-y-1.5">
+                  <textarea aria-label="Element text" rows={2} value={cfg[TEXT_FIELDS[sel]]} onChange={(e) => set({ [TEXT_FIELDS[sel]]: e.target.value })} className="w-full rounded border border-border bg-card px-1.5 py-1" />
+                  <TextStyleControls font={cfg.layout?.[sel]?.font} color={cfg.layout?.[sel]?.color} fallbackColor={cfg.palette.text} onChange={(p) => setEl(sel, p)} />
+                </div>}
+                <p className="text-[11px] text-muted-foreground">{(isTextPart(sel) || selCustom?.kind === "text") && "Tip: double-click text on the sign to type right in it."}</p>
                 {(CURVABLE.includes(sel) || selCustom?.kind === "text") && <label className="block">Curve {cfg.layout?.[sel]?.curve ?? 0}°<input aria-label="Curve" type="range" className="w-full" min={-300} max={300} step={5} value={cfg.layout?.[sel]?.curve ?? 0} onChange={(e) => setEl(sel, { curve: Number(e.target.value) })} /></label>}
                 <div className="grid grid-cols-4 gap-1">{([["←", -1, 0], ["→", 1, 0], ["↑", 0, -1], ["↓", 0, 1]] as const).map(([l, dx, dy]) => <button key={l} aria-label={`Nudge ${l}`} className="rounded border border-border py-0.5 hover:bg-muted" onClick={() => { const c = cfg.layout?.[sel]; const st = grid || 0.03125; setCfg((cc) => ({ ...cc, layout: moveElement(cc.layout, sel, (c?.x ?? 0) + dx * st, (c?.y ?? 0) + dy * st, grid) })); }}>{l}</button>)}</div>
                 <button className="flex w-full items-center justify-center gap-1 rounded border border-destructive/40 py-1 text-destructive hover:bg-destructive/10" onClick={() => { if (selCustom) { deleteCustom(sel); return; } setCfg((c) => ({ ...c, layout: setElementHidden(c.layout, sel) })); setSel(null); }}><Trash2 className="size-3" />{selCustom ? "Delete this element" : "Remove this element"}</button>
@@ -352,4 +365,24 @@ function SelBox({ root, n, zoom, cfg }: { root: HTMLElement | null; n: string; z
   }, [root, n, cfg, zoom]);
   if (!r) return null;
   return <div className="pointer-events-none absolute border-primary" style={{ left: r.x, top: r.y, width: r.w, height: r.h, borderWidth: 2 / zoom, borderStyle: "dashed" }} />;
+}
+
+function InlineEdit({ root, n, zoom, cfg, value, onChange, onDone }: { root: HTMLElement | null; n: string; zoom: number; cfg: SignConfig; value: string; onChange: (v: string) => void; onDone: () => void }) {
+  const [r, setR] = useState<{ x: number; y: number; w: number; h: number; font: string; size: number; color: string } | null>(null);
+  useLayoutEffect(() => {
+    const el = root?.querySelector(`[data-part="${n}"]`) as HTMLElement | null; if (!root || !el) { onDone(); return; }
+    if (r) return;
+    const b = root.getBoundingClientRect(), e = el.getBoundingClientRect(), k = b.width / (cfg.width * CSS_PX_PER_IN) || 1;
+    const cs = getComputedStyle(el);
+    setR({ x: (e.left - b.left) / k, y: (e.top - b.top) / k, w: Math.max(e.width / k, 120), h: Math.max(e.height / k, 40), font: cs.fontFamily, size: parseFloat(cs.fontSize) || 24, color: cs.color });
+  }, [root, n, cfg, zoom, r, onDone]);
+  const ta = useRef<HTMLTextAreaElement>(null);
+  const born = useRef(Date.now());
+  useEffect(() => { const t = setTimeout(() => { ta.current?.focus(); ta.current?.select(); }, 60); return () => clearTimeout(t); }, [r]);
+  if (!r) return null;
+  return <textarea ref={ta} aria-label="Edit text on sign" value={value} onChange={(e) => onChange(e.target.value)} onBlur={() => { if (Date.now() - born.current > 300) onDone(); else setTimeout(() => ta.current?.focus(), 0); }}
+    onKeyDown={(e) => { if (e.key === "Escape" || (e.key === "Enter" && (e.metaKey || e.ctrlKey))) { e.preventDefault(); onDone(); } e.stopPropagation(); }}
+    onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
+    className="absolute resize rounded-sm border-primary bg-white/95 p-1 outline-hidden"
+    style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: 30, borderWidth: 2 / zoom, borderStyle: "solid", fontFamily: r.font, fontSize: r.size, lineHeight: 1.1, color: r.color === "rgb(255, 255, 255)" ? "#111" : r.color }} />;
 }

@@ -1,5 +1,5 @@
 /** Per-element layout overrides. Offsets are stored in inches so they survive size changes and exports. */
-export interface ElementLayout { x: number; y: number; s?: number; curve?: number; r?: number; hidden?: boolean }
+export interface ElementLayout { x: number; y: number; s?: number; curve?: number; r?: number; hidden?: boolean; font?: string | undefined; color?: string | undefined }
 export type Layout = Record<string, ElementLayout>;
 
 export const ELEMENT_LABELS: Record<string, string> = {
@@ -11,6 +11,10 @@ export const ELEMENT_LABELS: Record<string, string> = {
   "circle": "Large circle", "square": "Rounded square", "dot": "Small circle", "icon-badge": "Icon badge", "range-badge": "Call-number badge",
   "scrim": "Image shade", "glass-card": "Glass card", "card-accent": "Card accent line",
 };
+/** Template text parts mapped to the sign field that holds their wording. */
+export const TEXT_FIELDS = { header: "header", title: "title", range: "range", sub: "subRanges", aisle: "aisle", zone: "zone", footer: "footer" } as const;
+export type TextPart = keyof typeof TEXT_FIELDS;
+export const isTextPart = (n: string): n is TextPart => n in TEXT_FIELDS;
 /** Elements that are plain text and can be curved along an arc. */
 export const CURVABLE = ["header", "title", "range", "sub", "zone", "footer"];
 
@@ -59,7 +63,7 @@ export function arcGeometry(textWidth: number, fontSize: number, deg: number) {
 
 /** A free-form element added by staff (used for blank, fully custom panels). Positions and sizes are in inches. */
 export type CustomKind = "text" | "box" | "circle" | "line" | "icon";
-export interface CustomElement { id: string; kind: CustomKind; x0: number; y0: number; w: number; h: number; color: string; text?: string; font?: "heading" | "body"; bold?: boolean; icon?: string }
+export interface CustomElement { id: string; kind: CustomKind; x0: number; y0: number; w: number; h: number; color: string; text?: string; font?: string; bold?: boolean; icon?: string }
 export const CUSTOM_LABELS: Record<CustomKind, string> = { text: "Text", box: "Box", circle: "Circle", line: "Line", icon: "Icon" };
 
 /** Creates a new element centered on a sign of the given size (inches). */

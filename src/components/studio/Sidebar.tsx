@@ -25,8 +25,10 @@ import { IconPicker } from "./IconPicker";
 import { BranchPanel } from "./BranchPanel";
 import { WordingPanel } from "./WordingPanel";
 import { Field, RangeField, Seg, ColorField } from "./Field";
+import { TextStyleControls, CUSTOM_FONT_BASE } from "./TextStyle";
+import { ELEMENT_LABELS, TEXT_FIELDS, type TextPart } from "@/lib/signage/layout";
 
-interface Props { shopPdf: () => void; duplexPdf: () => void; unit: Unit; setUnit: (u: Unit) => void; exportAll: () => void; cfg: SignConfig; set: (p: Partial<SignConfig>) => void; replace: (c: SignConfig) => void; saved: SavedSign[]; setSaved: (s: SavedSign[]) => void }
+interface Props { shopPdf: () => void; duplexPdf: () => void; unit: Unit; setUnit: (u: Unit) => void; exportAll: () => void; cfg: SignConfig; set: (p: Partial<SignConfig>) => void; replace: (c: SignConfig | ((c: SignConfig) => SignConfig)) => void; saved: SavedSign[]; setSaved: (s: SavedSign[]) => void }
 
 const ARROW_OPTS: { v: Arrow; l: React.ReactNode }[] = [
   { v: "none", l: <Ban className="mx-auto size-3.5" /> }, { v: "left", l: <ArrowLeft className="mx-auto size-3.5" /> }, { v: "right", l: <ArrowRight className="mx-auto size-3.5" /> },
@@ -96,6 +98,30 @@ function ContentTab({ cfg, set, replace }: Pick<Props, "cfg" | "set" | "replace"
       <p className="text-xs text-muted-foreground">SVG, PNG, JPG or WebP, up to 2 MB. Uploaded icons keep their original colors.</p>
       {cfg.customIcon && <div className="flex items-center gap-2 text-xs text-muted-foreground"><span className="min-w-0 flex-1 truncate">{cfg.customIconName || "Uploaded icon"}</span><button className="shrink-0 text-destructive hover:underline" onClick={() => set({ customIcon: null, customIconName: null, icon: cfg.icon === "custom" ? "BookOpen" : cfg.icon })}>Remove upload</button></div>}
     </Field>
+    <Field label="Text fonts & colors">
+      <div className="space-y-2">
+        {(Object.keys(TEXT_FIELDS) as TextPart[]).map((n) => (
+          <div key={n} className="space-y-1">
+            <div className="text-xs font-medium">{ELEMENT_LABELS[n]}</div>
+            <TextStyleControls font={cfg.layout?.[n]?.font} color={cfg.layout?.[n]?.color} fallbackColor={cfg.palette.text} onChange={(p) => replace((c) => ({ ...c, layout: { ...c.layout, [n]: { x: 0, y: 0, ...c.layout?.[n], ...p } } }))} />
+          </div>
+        ))}
+      </div>
+    </Field>
+    {(cfg.elements ?? []).some((e) => e.kind === "text") && <Field label="Your text boxes">
+      <div className="space-y-3">
+        {(cfg.elements ?? []).filter((e) => e.kind === "text").map((e, i) => {
+          const patch = (p: Partial<typeof e>) => replace((c) => ({ ...c, elements: (c.elements ?? []).map((x) => (x.id === e.id ? { ...x, ...p } : x)) }));
+          return (
+            <div key={e.id} className="space-y-1 rounded-md border border-border p-2">
+              <div className="text-xs font-medium">Text box {i + 1}</div>
+              <Textarea aria-label={`Text box ${i + 1} text`} rows={2} value={e.text ?? ""} onChange={(ev) => patch({ text: ev.target.value })} />
+              <TextStyleControls font={e.font ?? "heading"} color={e.color} fallbackColor={e.color} extraFonts={CUSTOM_FONT_BASE} onChange={(p) => patch({ ...("font" in p ? { font: p.font ?? "heading" } : {}), ...(p.color ? { color: p.color } : {}) })} />
+            </div>
+          );
+        })}
+      </div>
+    </Field>}
   </>);
 }
 
