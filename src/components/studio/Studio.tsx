@@ -254,7 +254,8 @@ export function Studio() {
             onPointerCancel={(e) => { pts.current.delete(e.pointerId); pinch.current = null; drag.current = null; }}>
             <div style={{ position: "absolute", left: 0, top: 0, transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`, transformOrigin: "0 0", width: W, height: H }} className="shadow-sign">
               <SignRenderer ref={signRef} cfg={cfg} />
-              {grid > 0 && <div className="pointer-events-none absolute inset-0 snap-grid" style={{ backgroundSize: `${grid * CSS_PX_PER_IN}px ${grid * CSS_PX_PER_IN}px` }} />}
+              {grid > 0 && (() => { const lw = 1 / zoom, st = grid * CSS_PX_PER_IN, ln = (c: string, o: number) => `linear-gradient(to right, ${c} ${o}px, ${c} ${o + lw}px, transparent ${o + lw}px), linear-gradient(to bottom, ${c} ${o}px, ${c} ${o + lw}px, transparent ${o + lw}px)`;
+                return <div data-snap-grid className="pointer-events-none absolute inset-0" style={{ zIndex: 20, backgroundImage: `${ln("rgba(0,0,0,0.28)", 0)}, ${ln("rgba(255,255,255,0.45)", lw)}`, backgroundSize: `${st}px ${st}px` }} />; })()}
               {sel && <SelBox root={signRef.current} n={sel} zoom={zoom} cfg={cfg} />}
               {guides && (<div className="pointer-events-none absolute inset-0">
                 <div className="guide-bleed absolute" style={{ inset: b, borderWidth: 1 / zoom }} />
