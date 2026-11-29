@@ -40,3 +40,4 @@ use the editor.
 - Keep built-in icon IDs, labels, categories, search keywords, and SVG components in the shared signage icon catalog so the picker and print renderer use the same symbols and saved IDs remain compatible.
 - Free-form elements live in cfg.elements (inches, x0/y0 base) and reuse cfg.layout by id for move/rotate/scale/curve/hide, so all editing tools work on them unchanged.
 - Per-text font/color overrides live in cfg.layout[part].font/color (template text) or element.font/color (custom text), applied after template styles so palette changes never wipe them.
+- Text box size overrides live in cfg.layout[part].bw/bh (inches; width wraps, height is a minimum), applied to template and custom text alike; for custom text bw overrides element.w.

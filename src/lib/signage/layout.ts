@@ -1,5 +1,5 @@
 /** Per-element layout overrides. Offsets are stored in inches so they survive size changes and exports. */
-export interface ElementLayout { x: number; y: number; s?: number; curve?: number; r?: number; hidden?: boolean; font?: string | undefined; color?: string | undefined }
+export interface ElementLayout { x: number; y: number; s?: number; curve?: number; r?: number; hidden?: boolean; font?: string | undefined; color?: string | undefined; bw?: number | undefined; bh?: number | undefined }
 export type Layout = Record<string, ElementLayout>;
 
 export const ELEMENT_LABELS: Record<string, string> = {

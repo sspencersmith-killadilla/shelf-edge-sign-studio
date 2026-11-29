@@ -42,9 +42,10 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
   const Part = (n: string, style: CSSProperties, children?: ReactNode) => isHidden(n) ? null : <div style={{ ...style, ...tf(n) }} data-part={n}>{children}</div>;
   const D = (n: string, style: CSSProperties, baseRotate = 0) => isHidden(n) ? null : <div style={{ position: "absolute", ...style, ...tx(n, baseRotate) }} data-part={n} />;
   const ov = (n?: string): CSSProperties => { const l = n ? cfg.layout?.[n] : undefined; return { ...(l?.font ? { fontFamily: fontStack(l.font) } : {}), ...(l?.color ? { color: l.color } : {}) }; };
+  const bx = (n?: string): CSSProperties => { const l = n ? cfg.layout?.[n] : undefined; return { ...(l?.bw ? { width: l.bw * CSS_PX_PER_IN, maxWidth: "none", boxSizing: "border-box", overflowWrap: "break-word", flexShrink: 0 } : {}), ...(l?.bh ? { minHeight: l.bh * CSS_PX_PER_IN, boxSizing: "border-box" } : {}) }; };
   const T = (s0: CSSProperties, c: ReactNode, n?: string) => {
     if (n && isHidden(n)) return null;
-    const s = { ...s0, ...ov(n) };
+    const s = { ...s0, ...ov(n), ...bx(n) };
     const curve = n ? cfg.layout?.[n]?.curve : 0;
     if (n && curve && typeof c === "string") return <div style={{ ...tf(n), display: "flex", justifyContent: "center", ...ov(n) }} data-part={n} data-txt={n}><CurvedText text={c} style={s} deg={curve} /></div>;
     return <div style={{ ...s, ...(n ? tf(n) : {}) }} data-txt={n} data-part={n}>{c}</div>;
@@ -203,6 +204,7 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
     if (e.kind === "text") {
       const s: CSSProperties = { fontFamily: e.font === "body" ? body : !e.font || e.font === "heading" ? head : fontStack(e.font), fontWeight: e.bold ? 800 : 400, fontSize: h * 0.8, lineHeight: 1.1, color: e.color, textAlign: ta, whiteSpace: "pre-wrap" };
       const curve = cfg.layout?.[e.id]?.curve;
+      Object.assign(box, bx(e.id));
       return <div key={e.id} style={{ ...box, ...(curve ? { display: "flex", justifyContent: "center", color: e.color } : s) }} data-part={e.id} data-txt={e.id}>{curve ? <CurvedText text={e.text ?? ""} style={s} deg={curve} /> : e.text}</div>;
     }
     if (e.kind === "icon") { const I = ICON_MAP[e.icon ?? ""] ?? BookOpen; return <div key={e.id} style={{ ...box, display: "flex", justifyContent: "center" }} data-part={e.id}><I size={Math.min(e.w, e.h) * CSS_PX_PER_IN} color={e.color} strokeWidth={1.8} /></div>; }

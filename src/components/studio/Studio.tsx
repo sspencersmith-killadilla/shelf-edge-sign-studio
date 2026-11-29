@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Download, FileText, Printer, PanelLeftClose, PanelLeftOpen, Maximize, ScanLine, Library } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -262,7 +262,7 @@ export function Studio() {
               <SignRenderer ref={signRef} cfg={cfg} />
               {grid > 0 && (() => { const lw = 1 / zoom, st = grid * CSS_PX_PER_IN, ln = (c: string, o: number) => `linear-gradient(to right, ${c} ${o}px, ${c} ${o + lw}px, transparent ${o + lw}px), linear-gradient(to bottom, ${c} ${o}px, ${c} ${o + lw}px, transparent ${o + lw}px)`;
                 return <div data-snap-grid className="pointer-events-none absolute inset-0" style={{ zIndex: 20, backgroundImage: `${ln("rgba(0,0,0,0.28)", 0)}, ${ln("rgba(255,255,255,0.45)", lw)}`, backgroundSize: `${st}px ${st}px` }} />; })()}
-              {sel && <SelBox root={signRef.current} n={sel} zoom={zoom} cfg={cfg} />}
+              {sel && <SelBox root={signRef.current} n={sel} zoom={zoom} cfg={cfg} resizable={!editing && (isTextPart(sel) || selCustom?.kind === "text")} onResize={(w, h, first) => { const sn = (v: number) => Math.max(0.25, grid > 0 ? Math.round(v / grid) * grid : Math.round(v * 100) / 100); (first ? setCfg : setCfgRaw)((c: SignConfig) => ({ ...c, layout: { ...c.layout, [sel]: { x: 0, y: 0, ...c.layout?.[sel], ...(w !== undefined ? { bw: sn(w) } : {}), ...(h !== undefined ? { bh: sn(h) } : {}) } } })); }} />}
               {editing && <InlineEdit root={signRef.current} n={editing} zoom={zoom} cfg={cfg} value={isTextPart(editing) ? cfg[TEXT_FIELDS[editing]] : cfg.elements?.find((x) => x.id === editing)?.text ?? ""} onChange={(v) => { if (isTextPart(editing)) set({ [TEXT_FIELDS[editing]]: v }); else patchCustom(editing, { text: v }); }} onDone={() => setEditing(null)} />}
               {guides && (<div className="pointer-events-none absolute inset-0">
                 <div className="guide-bleed absolute" style={{ inset: b, borderWidth: 1 / zoom }} />
@@ -290,6 +290,15 @@ export function Studio() {
                 <div className="flex items-center font-semibold">{lbl(sel)}<button className="ml-auto text-muted-foreground hover:text-foreground" aria-label="Deselect" onClick={() => setSel(null)}><X className="size-3.5" /></button></div>
                 <label className="block">Size {Math.round((cfg.layout?.[sel]?.s ?? 1) * 100)}%<input aria-label="Element size" type="range" className="w-full" min={0.3} max={3} step={0.05} value={cfg.layout?.[sel]?.s ?? 1} onChange={(e) => setEl(sel, { s: Number(e.target.value) })} /></label>
                 <label className="block">Rotation ({cfg.layout?.[sel]?.r ?? 0}°)<span className="mt-1 flex items-center gap-2"><input aria-label="Rotation degrees" type="number" step={1} value={cfg.layout?.[sel]?.r ?? 0} onChange={(e) => setEl(sel, { r: Number(e.target.value) })} className="w-20 rounded border border-border bg-card px-1.5 py-1" /><input aria-label="Rotation slider" type="range" className="min-w-0 flex-1" min={-180} max={180} step={1} value={Math.max(-180, Math.min(180, cfg.layout?.[sel]?.r ?? 0))} onChange={(e) => setEl(sel, { r: Number(e.target.value) })} /></span></label>
+                {(isTextPart(sel) || selCustom?.kind === "text") && <div className="space-y-1">
+                  <div className="font-medium">Text box size (in)</div>
+                  <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-1">
+                    <label>Width<input aria-label="Text box width" type="number" min={0.25} step={0.125} placeholder="Auto" value={cfg.layout?.[sel]?.bw ?? ""} onChange={(e) => setEl(sel, { bw: e.target.value ? Math.max(0.25, Number(e.target.value)) : undefined })} className="w-full rounded border border-border bg-card px-1 py-0.5" /></label>
+                    <label>Height<input aria-label="Text box height" type="number" min={0.25} step={0.125} placeholder="Auto" value={cfg.layout?.[sel]?.bh ?? ""} onChange={(e) => setEl(sel, { bh: e.target.value ? Math.max(0.25, Number(e.target.value)) : undefined })} className="w-full rounded border border-border bg-card px-1 py-0.5" /></label>
+                    <button type="button" className="rounded border border-border px-1.5 py-0.5 hover:bg-muted" onClick={() => setEl(sel, { bw: undefined, bh: undefined })}>Auto</button>
+                  </div>
+                  <p className="text-muted-foreground">Or drag the square handles on the sign. Words wrap to fit the width.</p>
+                </div>}
                 {selCustom && <div className="space-y-1.5">
                   {selCustom.kind === "text" && <textarea aria-label="Element text" rows={2} value={selCustom.text ?? ""} onChange={(e) => patchCustom(selCustom.id, { text: e.target.value })} className="w-full rounded border border-border bg-card px-1.5 py-1" />}
                   {selCustom.kind === "text" && <TextStyleControls font={selCustom.font ?? "heading"} color={selCustom.color} fallbackColor={selCustom.color} extraFonts={CUSTOM_FONT_BASE} onChange={(p) => patchCustom(selCustom.id, { ...(p.font !== undefined || "font" in p ? { font: p.font ?? "heading" } : {}), ...(p.color ? { color: p.color } : {}) })} />}
@@ -356,7 +365,8 @@ export function Studio() {
   );
 }
 
-function SelBox({ root, n, zoom, cfg }: { root: HTMLElement | null; n: string; zoom: number; cfg: SignConfig }) {
+function SelBox({ root, n, zoom, cfg, resizable, onResize }: { root: HTMLElement | null; n: string; zoom: number; cfg: SignConfig; resizable?: boolean; onResize?: (w: number | undefined, h: number | undefined, first: boolean) => void }) {
+  const rs = useRef<{ sx: number; sy: number; w: number; h: number; dw: boolean; dh: boolean; first: boolean } | null>(null);
   const [r, setR] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = root?.querySelector(`[data-part="${n}"]`); if (!root || !el) { setR(null); return; }
@@ -364,7 +374,19 @@ function SelBox({ root, n, zoom, cfg }: { root: HTMLElement | null; n: string; z
     setR({ x: (e.left - b.left) / k, y: (e.top - b.top) / k, w: e.width / k, h: e.height / k });
   }, [root, n, cfg, zoom]);
   if (!r) return null;
-  return <div className="pointer-events-none absolute border-primary" style={{ left: r.x, top: r.y, width: r.w, height: r.h, borderWidth: 2 / zoom, borderStyle: "dashed" }} />;
+  const hs = 12 / zoom;
+  const handle = (dw: boolean, dh: boolean, label: string, pos: CSSProperties, cursor: string) => <div role="slider" aria-label={label} aria-valuenow={0} data-resize-handle={label}
+    className="pointer-events-auto absolute rounded-[2px] border-primary bg-white" style={{ ...pos, width: hs, height: hs, borderWidth: 2 / zoom, borderStyle: "solid", cursor, touchAction: "none" }}
+    onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); const s = cfg.layout?.[n]?.s ?? 1; rs.current = { sx: e.clientX, sy: e.clientY, w: r.w / s / CSS_PX_PER_IN, h: r.h / s / CSS_PX_PER_IN, dw, dh, first: true }; e.currentTarget.setPointerCapture?.(e.pointerId); }}
+    onPointerMove={(e) => { const d = rs.current; if (!d) return; e.stopPropagation(); const s = cfg.layout?.[n]?.s ?? 1, k = zoom * CSS_PX_PER_IN * s; onResize?.(d.dw ? d.w + (e.clientX - d.sx) / k : undefined, d.dh ? d.h + (e.clientY - d.sy) / k : undefined, d.first); d.first = false; }}
+    onPointerUp={(e) => { e.stopPropagation(); rs.current = null; }} />;
+  return <div className="pointer-events-none absolute border-primary" style={{ left: r.x, top: r.y, width: r.w, height: r.h, borderWidth: 2 / zoom, borderStyle: "dashed", zIndex: 25 }}>
+    {resizable && <>
+      {handle(true, false, "Resize text box width", { right: -hs / 2, top: `calc(50% - ${hs / 2}px)` }, "ew-resize")}
+      {handle(false, true, "Resize text box height", { bottom: -hs / 2, left: `calc(50% - ${hs / 2}px)` }, "ns-resize")}
+      {handle(true, true, "Resize text box", { right: -hs / 2, bottom: -hs / 2 }, "nwse-resize")}
+    </>}
+  </div>;
 }
 
 function InlineEdit({ root, n, zoom, cfg, value, onChange, onDone }: { root: HTMLElement | null; n: string; zoom: number; cfg: SignConfig; value: string; onChange: (v: string) => void; onDone: () => void }) {
