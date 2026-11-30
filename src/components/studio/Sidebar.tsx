@@ -77,15 +77,15 @@ function ContentTab({ cfg, set, replace }: Pick<Props, "cfg" | "set" | "replace"
       </div>
     </Field>
     <WordingPanel cfg={cfg} set={set} />
-    <Field label="Library header" toggle={cfg.showHeader} onToggle={(v) => set({ showHeader: v })}><Input value={cfg.header} onChange={(e) => set({ header: e.target.value })} />
+    <Field label="Library header" toggle={cfg.showHeader} onToggle={(v) => set({ showHeader: v })}><Textarea rows={2} value={cfg.header} onChange={(e) => set({ header: e.target.value })} />
       <button className="text-xs font-medium text-primary hover:underline" onClick={() => { persistBrand({ header: cfg.header, footer: cfg.footer }); toast.success("Saved as your library's default name and footer"); }}>Make this my library's default</button></Field>
-    <Field label="Section title"><Input value={cfg.title} onChange={(e) => set({ title: e.target.value })} /></Field>
-    <Field label="Call number range"><Input value={cfg.range} onChange={(e) => set({ range: e.target.value })} /></Field>
+    <Field label="Section title"><Textarea rows={2} value={cfg.title} onChange={(e) => set({ title: e.target.value })} /></Field>
+    <Field label="Call number range"><Textarea rows={2} value={cfg.range} onChange={(e) => set({ range: e.target.value })} /></Field>
     <Field label="Sub-ranges / genres"><Textarea rows={3} value={cfg.subRanges} onChange={(e) => set({ subRanges: e.target.value })} /></Field>
-    <Field label="Aisle / bay" toggle={cfg.showAisle} onToggle={(v) => set({ showAisle: v })}><Input value={cfg.aisle} onChange={(e) => set({ aisle: e.target.value })} /></Field>
-    <Field label="Floor / zone" toggle={cfg.showZone} onToggle={(v) => set({ showZone: v })}><Input value={cfg.zone} onChange={(e) => set({ zone: e.target.value })} /></Field>
+    <Field label="Aisle / bay" toggle={cfg.showAisle} onToggle={(v) => set({ showAisle: v })}><Textarea rows={2} value={cfg.aisle} onChange={(e) => set({ aisle: e.target.value })} /></Field>
+    <Field label="Floor / zone" toggle={cfg.showZone} onToggle={(v) => set({ showZone: v })}><Textarea rows={2} value={cfg.zone} onChange={(e) => set({ zone: e.target.value })} /></Field>
     <Field label="Direction arrow"><Seg value={cfg.arrow} options={ARROW_OPTS} onChange={(v) => set({ arrow: v })} /></Field>
-    <Field label="Footer note"><Input value={cfg.footer} onChange={(e) => set({ footer: e.target.value })} /></Field>
+    <Field label="Footer note"><Textarea rows={2} value={cfg.footer} onChange={(e) => set({ footer: e.target.value })} /></Field>
     <Field label="QR code link"><Input placeholder="https://catalog.yourlibrary.org/…" value={cfg.qr ?? ""} onChange={(e) => set({ qr: e.target.value })} />
       <p className="text-xs text-muted-foreground">Adds a scannable code in the bottom corner. Leave empty to hide.</p></Field>
     <Field label="Braille preview" toggle={!!cfg.braille} onToggle={(v) => set({ braille: v })}>

@@ -45,7 +45,7 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
   const bx = (n?: string): CSSProperties => { const l = n ? cfg.layout?.[n] : undefined; return { ...(l?.bw ? { width: l.bw * CSS_PX_PER_IN, maxWidth: "none", boxSizing: "border-box", overflowWrap: "break-word", flexShrink: 0 } : {}), ...(l?.bh ? { minHeight: l.bh * CSS_PX_PER_IN, boxSizing: "border-box" } : {}) }; };
   const T = (s0: CSSProperties, c: ReactNode, n?: string) => {
     if (n && isHidden(n)) return null;
-    const s = { ...s0, ...ov(n), ...bx(n) };
+    const s: CSSProperties = { ...s0, whiteSpace: "pre-wrap", ...ov(n), ...bx(n) };
     const curve = n ? cfg.layout?.[n]?.curve : 0;
     if (n && curve && typeof c === "string") return <div style={{ ...tf(n), display: "flex", justifyContent: "center", ...ov(n) }} data-part={n} data-txt={n}><CurvedText text={c} style={s} deg={curve} /></div>;
     return <div style={{ ...s, ...(n ? tf(n) : {}) }} data-txt={n} data-part={n}>{c}</div>;
@@ -124,7 +124,7 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
           {D("side-bar", { left: 0, top: 0, bottom: 0, width: bar, background: p.primary, zIndex: 0 })}
           <div style={{ position: "relative", zIndex: 3, width: bar, color: p.background, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: `${pad}px ${u * 2}px`, boxSizing: "border-box" }}>
             {iconEl(bar * 0.4, p.accent)}
-            {aisleEl && !isHidden("aisle") && <div style={{ textAlign: "center", fontFamily: head, ...tf("aisle"), ...ov("aisle") }} data-txt="aisle" data-part="aisle">
+            {aisleEl && !isHidden("aisle") && <div style={{ textAlign: "center", fontFamily: head, whiteSpace: "pre-wrap", ...tf("aisle"), ...ov("aisle") }} data-txt="aisle" data-part="aisle">
               <div style={{ fontSize: bar * 0.11, letterSpacing: "0.2em", fontWeight: 600 }}>{aisleEl.replace(/[\d\s]+$/, "") || "AISLE"}</div>
               <div style={{ fontSize: bar * 0.55, fontWeight: 800, lineHeight: 1, color: p.accent }}>{aisleEl.match(/\d+/)?.[0] ?? aisleEl}</div>
             </div>}
@@ -163,7 +163,7 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
             </div>
             {subEl}
             <div style={{ display: "flex", gap: u * 3, alignItems: "center" }}>
-              {aisleEl && !isHidden("aisle") && <div data-txt="aisle" data-part="aisle" style={{ ...tf("aisle"), border: `${u * 0.6}px solid ${p.primary}`, borderRadius: 999, padding: `${u}px ${u * 4}px`, fontWeight: 700, fontSize: bodySize, fontFamily: head, color: p.primary, ...ov("aisle") }}>{aisleEl}</div>}
+              {aisleEl && !isHidden("aisle") && <div data-txt="aisle" data-part="aisle" style={{ ...tf("aisle"), border: `${u * 0.6}px solid ${p.primary}`, borderRadius: 999, padding: `${u}px ${u * 4}px`, fontWeight: 700, fontSize: bodySize, fontFamily: head, color: p.primary, whiteSpace: "pre-wrap", ...ov("aisle") }}>{aisleEl}</div>}
               {arrowEl(rangeSize * 0.7, p.primary)}
             </div>
             {zoneEl}{footerEl}
