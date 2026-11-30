@@ -1,4 +1,4 @@
-export type TemplateId = "civic" | "editorial" | "wayfinding" | "playful" | "overlay" | "blank";
+export type TemplateId = "civic" | "editorial" | "wayfinding" | "playful" | "overlay" | "blank" | "book-adult" | "book-teens" | "book-kids" | "book-media" | "book-special";
 export type Arrow = "none" | "left" | "right" | "up" | "down" | "both";
 export type Align = "left" | "center" | "right";
 export type Frame = "none" | "thin" | "thick" | "double";

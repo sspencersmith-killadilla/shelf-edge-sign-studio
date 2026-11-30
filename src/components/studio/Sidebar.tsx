@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import type { SavedSign, SignConfig, Arrow } from "@/lib/signage/types";
-import { COLLECTIONS, TEMPLATES, applyCollection, getCollection } from "@/lib/signage/presets";
+import { BOOK_THEMES, COLLECTIONS, TEMPLATES, applyCollection, getCollection } from "@/lib/signage/presets";
 import { FONTS, fontStack } from "@/lib/signage/fonts";
 import { SIZE_PRESETS, clampInches, swapOrientation } from "@/lib/signage/size";
 import { parseImport, persistBrand } from "@/lib/signage/storage";
@@ -153,10 +153,10 @@ function StyleTab({ cfg, set }: Pick<Props, "cfg" | "set">) {
     <Field label="Template">
       <div className="grid grid-cols-2 gap-2">
         {TEMPLATES.map((t) => (
-          <button key={t.id} onClick={() => set({ template: t.id })} className={`overflow-hidden rounded-md border text-left transition hover:border-primary ${cfg.template === t.id ? "border-primary ring-2 ring-ring" : "border-border"}`}>
+          <button key={t.id} onClick={() => set({ template: t.id, ...(BOOK_THEMES[t.id] ?? {}) })} className={`overflow-hidden rounded-md border text-left transition hover:border-primary ${cfg.template === t.id ? "border-primary ring-2 ring-ring" : "border-border"}`}>
             <div className="flex h-24 items-start justify-center overflow-hidden bg-muted pt-1.5">
               <div style={{ transform: `scale(${80 / (18 * 96)})`, transformOrigin: "top center", width: 12 * 96, height: 18 * 96, flexShrink: 0 }}>
-                <SignRenderer cfg={{ ...cfg, template: t.id, width: 12, height: 18 }} />
+                <SignRenderer cfg={{ ...cfg, template: t.id, ...(BOOK_THEMES[t.id] ?? {}), width: 12, height: 18 }} />
               </div>
             </div>
             <div className="p-1.5"><div className="text-xs font-semibold">{t.name}</div><div className="text-[10px] text-muted-foreground">{t.blurb}</div></div>

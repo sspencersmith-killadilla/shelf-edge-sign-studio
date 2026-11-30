@@ -8,6 +8,11 @@ export const TEMPLATES: { id: TemplateId; name: string; blurb: string }[] = [
   { id: "wayfinding", name: "Wayfinding Split", blurb: "Side bar with aisle & arrow" },
   { id: "playful", name: "Playful Geometric", blurb: "Rounded shapes, badge" },
   { id: "overlay", name: "Full-Bleed Image", blurb: "Photo with glass card" },
+  { id: "book-adult", name: "Open Book: Adult", blurb: "Navy & aqua, split ranges" },
+  { id: "book-teens", name: "Open Book: Teens", blurb: "Red & pink, split ranges" },
+  { id: "book-kids", name: "Open Book: Kids", blurb: "Orange & gold, split ranges" },
+  { id: "book-media", name: "Open Book: Media", blurb: "Green & lime, open center" },
+  { id: "book-special", name: "Open Book: Special", blurb: "Purple & lilac, open center" },
   { id: "blank", name: "Blank Page", blurb: "Start empty, add your own elements" },
 ];
 
@@ -40,3 +45,13 @@ export const DEFAULT_CONFIG: SignConfig = applyCollection({
   titleScale: 1, rangeScale: 1, bodyScale: 1, align: "center", image: null, imageFit: "cover", focal: "center",
   tint: "#000000", tintOpacity: 0.45, blur: 0, sizePreset: "end-panel", width: 12, height: 18, padding: 1, frame: "none", grid: 0.125,
 }, "adult-fiction");
+
+/** Open Book templates carry their own colors and wording; picking one applies them. Ranges split into columns on "|". */
+export const BOOK_THEMES: Partial<Record<TemplateId, Pick<SignConfig, "palette" | "title" | "range" | "headingFont" | "bodyFont">>> = {
+  "book-adult": { title: "ADULT", range: "A–C | C–D", palette: { primary: "#1E3560", accent: "#56C5D4", text: "#066E91", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
+  "book-teens": { title: "TEENS", range: "A–C | C–D", palette: { primary: "#A32022", accent: "#F8B0B1", text: "#7E1719", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
+  "book-kids": { title: "KIDS", range: "A–C | C–D", palette: { primary: "#D07628", accent: "#EFBE63", text: "#904B23", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
+  "book-media": { title: "MEDIA", range: "", palette: { primary: "#82B541", accent: "#CEDF64", text: "#52873A", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
+  "book-special": { title: "SPECIAL", range: "", palette: { primary: "#4A1850", accent: "#CB9AC6", text: "#3E0A3A", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
+};
+export const isBookTemplate = (t: string) => t.startsWith("book-");

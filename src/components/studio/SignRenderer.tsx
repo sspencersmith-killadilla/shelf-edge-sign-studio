@@ -193,6 +193,38 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
         </div>
       );
       break;
+    case "book-adult": case "book-teens": case "book-kids": case "book-media": case "book-special": {
+      const svgPart = (n: string, paths: ReactNode) => isHidden(n) ? null : (
+        <div data-part={n} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 0, ...tx(n) }}>
+          <svg width={W} height={H} viewBox="0 0 1544 2000" preserveAspectRatio="none" style={{ display: "block" }}>{paths}</svg>
+        </div>);
+      const cols = cfg.range ? cfg.range.split("|").map((c) => c.trim()) : [];
+      const label = (cfg.title || "").split("\n")[0];
+      const colW = cols.length > 1 ? W * 0.42 : W * 0.8;
+      const big = Math.min(rangeSize * 1.25, colW / Math.max(3, ...cols.map((c) => c.length * 0.62)));
+      content = (
+        <div style={{ position: "absolute", inset: 0, zIndex: 3 }}>
+          {svgPart("book-top", <g style={{ pointerEvents: "auto" }}>
+            <path d="M25 26 H1518 V468 Q890 290 25 568 Z" fill={p.primary} />
+            <path d="M1230 26 H1518 V182 Q700 170 25 568 Q500 160 1230 26 Z" fill={p.accent} />
+            <path d="M1518 182 V468 Q890 280 70 543 Q700 200 1518 182 Z" fill={p.text} />
+          </g>)}
+          {svgPart("book-wings", <path style={{ pointerEvents: "auto" }} d="M25 1380 Q450 1340 770 1615 Q1090 1340 1518 1380 V1447 Q1100 1400 770 1615 Q440 1400 25 1447 Z" fill={p.accent} />)}
+          {svgPart("book-band", <path style={{ pointerEvents: "auto" }} d="M25 1493 Q450 1430 770 1625 Q1090 1430 1518 1493 V1952 H25 Z" fill={p.primary} />)}
+          {cols.length > 1 && D("book-divider", { left: W / 2 - u * 0.8, width: u * 1.6, top: H * 0.278, height: H * 0.4, background: "#1B3460", zIndex: 1 })}
+          {cols.length > 0 && !isHidden("range") && <div data-part="range" data-txt="range" style={{ position: "absolute", left: 0, right: 0, top: H * 0.3, height: H * 0.36, display: "flex", justifyContent: "space-around", alignItems: "center", zIndex: 4, color: p.text, ...tx("range"), ...ov("range") }}>
+            {cols.map((c, i) => <div key={i} style={{ width: colW, textAlign: "center", fontFamily: head, fontWeight: 800, lineHeight: 1 }}>
+              <div style={{ fontSize: big * 0.42, marginBottom: big * 0.3, letterSpacing: "0.02em" }}>{label}</div>
+              <div style={{ fontSize: big, whiteSpace: "nowrap" }}>{c}</div>
+            </div>)}
+          </div>}
+          <div style={{ position: "absolute", left: 0, right: 0, top: H * 0.8, height: H * 0.15, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 4 }}>
+            {T({ fontFamily: head, fontWeight: 800, fontSize: titleSize * 1.15, color: "#FFFFFF", textAlign: "center", lineHeight: 1 }, cfg.title, "title")}
+          </div>
+        </div>
+      );
+      break;
+    }
     case "blank":
       content = null;
       break;

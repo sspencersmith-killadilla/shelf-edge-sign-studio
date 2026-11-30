@@ -9,6 +9,7 @@ export const ELEMENT_LABELS: Record<string, string> = {
   "outer-frame": "Editorial outer frame", "inner-frame": "Editorial inner frame", "title-rule": "Title divider", "range-rule": "Call-number divider",
   "side-bar": "Wayfinding color bar", "wayfinding-rule": "Wayfinding divider",
   "circle": "Large circle", "square": "Rounded square", "dot": "Small circle", "icon-badge": "Icon badge", "range-badge": "Call-number badge",
+  "book-top": "Top swoosh", "book-wings": "Book page curves", "book-band": "Bottom book band", "book-divider": "Center divider",
   "scrim": "Image shade", "glass-card": "Glass card", "card-accent": "Card accent line",
 };
 /** Template text parts mapped to the sign field that holds their wording. */
@@ -26,7 +27,7 @@ const TEMPLATE_PARTS: Record<string, string[]> = {
   playful: ["circle", "square", "dot", "icon-badge", "range-badge"],
   overlay: ["scrim", "glass-card", "card-accent"],
 };
-export function partsForTemplate(template: string) { if (template === "blank") return ["frame", "qr", "braille"]; return [...COMMON_PARTS, ...(TEMPLATE_PARTS[template] ?? [])]; }
+export function partsForTemplate(template: string) { if (template === "blank") return ["frame", "qr", "braille"]; if (template.startsWith("book-")) return ["title", "range", "book-top", "book-wings", "book-band", "book-divider", "frame", "qr", "braille"]; return [...COMMON_PARTS, ...(TEMPLATE_PARTS[template] ?? [])]; }
 
 /** Snaps a value in inches to the nearest grid step; a step of 0 disables snapping. */
 export function snap(v: number, step: number) {
