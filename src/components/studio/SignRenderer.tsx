@@ -5,7 +5,7 @@ import { ICON_MAP } from "@/lib/signage/icons";
 import type { SignConfig } from "@/lib/signage/types";
 import { fontStack } from "@/lib/signage/fonts";
 import qrcode from "qrcode-generator";
-import { toBraille } from "@/lib/signage/print";
+import { toBraille, toBraille2 } from "@/lib/signage/print";
 import { CSS_PX_PER_IN } from "@/lib/signage/size";
 import { arcGeometry } from "@/lib/signage/layout";
 
@@ -59,7 +59,8 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
   const frame = cfg.frame !== "none" ? D("frame", { inset: u * 2, border: `${frameW}px solid ${p.accent}`, outline: cfg.frame === "double" ? `${u * 0.6}px solid ${p.accent}` : undefined, outlineOffset: u * 1.2, zIndex: 2 }) : null;
 
   const header = cfg.showHeader && cfg.header ? T({ fontFamily: head, fontWeight: 700, letterSpacing: "0.14em", fontSize: bodySize * 0.8, textTransform: "uppercase" }, cfg.header, "header") : null;
-  const titleEl = T({ fontFamily: head, fontWeight: 800, fontSize: titleSize, lineHeight: 1.02, letterSpacing: "-0.01em", textAlign: ta }, cfg.title, "title");
+  const title1 = T({ fontFamily: head, fontWeight: 800, fontSize: titleSize, lineHeight: 1.02, letterSpacing: "-0.01em", textAlign: ta }, cfg.title, "title");
+  const titleEl = cfg.titleAlt ? <div style={{ display: "flex", flexDirection: "column", alignItems: items, gap: u * 0.8 }}>{title1}{T({ fontFamily: head, fontWeight: 500, fontStyle: "italic", fontSize: titleSize * 0.5, lineHeight: 1.1, textAlign: ta, opacity: 0.9 }, cfg.titleAlt, "title2")}</div> : title1;
   const rangeEl = T({ fontFamily: body, fontWeight: 800, fontSize: rangeSize, lineHeight: 1, letterSpacing: "-0.02em", textAlign: ta, whiteSpace: "pre-wrap" }, cfg.range, "range");
   const subEl = cfg.subRanges ? T({ fontSize: bodySize, lineHeight: 1.45, whiteSpace: "pre-line", textAlign: ta, opacity: 0.9 }, cfg.subRanges, "sub") : null;
   const zoneEl = cfg.showZone && cfg.zone ? T({ fontSize: bodySize * 0.85, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase" }, cfg.zone, "zone") : null;
@@ -271,7 +272,7 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
       {content}
       {customEls}
       {frame}
-      {showBr && <div ref={brRef} data-part="braille" style={{ ...at(pos.br, "braille"), background: "#fff", color: "#111", borderRadius: u, padding: `${u}px ${u * 2}px`, fontSize: u * 4, lineHeight: 1.1, fontFamily: "system-ui, sans-serif", maxWidth: W * 0.5, overflowWrap: "anywhere", wordBreak: "break-all" }} title="Braille reference">{toBraille(cfg.range)}</div>}
+      {showBr && <div ref={brRef} data-part="braille" style={{ ...at(pos.br, "braille"), background: "#fff", color: "#111", borderRadius: u, padding: `${u}px ${u * 2}px`, fontSize: u * 4, lineHeight: 1.1, fontFamily: "system-ui, sans-serif", maxWidth: W * 0.5, overflowWrap: "anywhere", wordBreak: "break-all" }} title="Braille reference">{cfg.brailleGrade === 2 ? toBraille2(cfg.range) : toBraille(cfg.range)}</div>}
       {qrText && <div ref={qrRef} data-part="qr" style={at(pos.qr, "qr")}><Qr text={qrText} size={Math.max(u * 14, 0.9 * CSS_PX_PER_IN)} /></div>}
     </div>
   );

@@ -42,3 +42,5 @@ use the editor.
 - Per-text font/color overrides live in cfg.layout[part].font/color (template text) or element.font/color (custom text), applied after template styles so palette changes never wipe them.
 - Text box size overrides live in cfg.layout[part].bw/bh (inches; width wraps, height is a minimum), applied to template and custom text alike; for custom text bw overrides element.w.
 - Open Book templates (book-*) share one SVG renderer and carry their own palette/wording in BOOK_THEMES, applied when picked; their range splits into columns on "|" so one field drives both sides.
+- Production helpers (tiling, hardware zones, style sync, manifest) live in src/lib/signage/production.ts, shelflist splitting in shelflist.ts, catalog URLs in opac.ts; the Tools tab only wires them up so the logic stays unit-tested.
+- Hardware overlays are preview-only (cfg.hardware); preflight flags text under them instead of auto-moving content, so layouts never shift unexpectedly.

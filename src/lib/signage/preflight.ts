@@ -1,5 +1,7 @@
 import type { SignConfig } from "./types";
 import { CSS_PX_PER_IN, SIZE_PRESETS, exportPixelRatio } from "./size";
+import { HARDWARE, hardwareZones, intersects } from "./production";
+import { contrastRatio } from "./contrast";
 
 export interface Issue { level: "error" | "warn"; title: string; detail: string }
 
@@ -17,7 +19,7 @@ export function pageSizeIssues(cfg: Pick<SignConfig, "sizePreset" | "width" | "h
   return out;
 }
 
-const NAMES: Record<string, string> = { header: "Library header", title: "Section title", range: "Call number range", sub: "Sub-ranges", aisle: "Aisle", zone: "Floor / zone", footer: "Footer note" };
+const NAMES: Record<string, string> = { header: "Library header", title: "Section title", title2: "Second-language title", range: "Call number range", sub: "Sub-ranges", aisle: "Aisle", zone: "Floor / zone", footer: "Footer note" };
 const GENERIC = new Set(["serif", "sans-serif", "monospace", "system-ui", "georgia"]);
 
 function textRects(el: Element) { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()]; }
@@ -53,6 +55,15 @@ export async function runPreflight(node: HTMLElement, cfg: SignConfig): Promise<
     else if (rects.some((r) => r.left < root.left + safe || r.right > root.right - safe || r.top < root.top + safe || r.bottom > root.bottom - safe))
       out.push({ level: "warn", title: `${name} is near the trim edge`, detail: "It sits inside the 0.25\" safe margin and may be trimmed by a print shop." });
   }
+  out.push(...adaIssues(els, cfg));
+  const zones = hardwareZones(cfg.hardware, cfg.width, cfg.height);
+  if (zones.length) {
+    const hw = HARDWARE.find((h) => h.id === cfg.hardware)?.label ?? "Mounting hardware";
+    const toIn = (r: DOMRect) => ({ x: (r.left - root.left) / k / CSS_PX_PER_IN, y: (r.top - root.top) / k / CSS_PX_PER_IN, w: r.width / k / CSS_PX_PER_IN, h: r.height / k / CSS_PX_PER_IN });
+    for (const el of els) if (textRects(el).some((r) => zones.some((z) => intersects(toIn(r), z))))
+      out.push({ level: "error", title: `${NAMES[el.dataset["txt"] ?? ""] ?? "Text"} is hidden by hardware`, detail: `${hw} covers part of this text. Move it away from the shaded area.` });
+    for (const sel of ["[data-part=qr]", "[data-part=braille]"]) { const n = node.querySelector(sel); if (n && zones.some((z) => intersects(toIn(n.getBoundingClientRect()), z))) out.push({ level: "error", title: `${sel.includes("qr") ? "QR code" : "Braille"} is hidden by hardware`, detail: `${hw} covers it. Move it away from the shaded area.` }); }
+  }
   const checked = new Map<string, string>();
   for (const el of els) {
     const fam = getComputedStyle(el).fontFamily.split(",")[0]!.trim().replace(/^["']|["']$/g, "");
@@ -71,5 +82,28 @@ export async function runPreflight(node: HTMLElement, cfg: SignConfig): Promise<
   }
   out.push(...pageSizeIssues(cfg));
   if (Math.abs(root.width / k - cfg.width * CSS_PX_PER_IN) > 1) out.push({ level: "error", title: "Rendered size is wrong", detail: "The preview doesn't match the chosen page size. Reload and try again." });
+  return out;
+}
+
+/** Condensed or decorative faces that are hard to read for critical call numbers. */
+export const HARD_TO_READ = new Set(["Oswald", "Pacifico", "Lobster", "Dancing Script", "Bebas Neue", "Caveat"]);
+/** ADA 703.5 rule of thumb: visual characters need at least 5/8" cap height; 1" per 10 ft beyond 6 ft. */
+export const MIN_CAP_IN = 0.625;
+export const capHeightIn = (fontPx: number) => (fontPx * 0.7) / CSS_PX_PER_IN;
+
+function adaIssues(els: HTMLElement[], cfg: SignConfig): Issue[] {
+  const out: Issue[] = [];
+  for (const el of els) {
+    const part = el.dataset["txt"];
+    if (part !== "title" && part !== "range") continue;
+    const cs = getComputedStyle(el);
+    const scale = cfg.layout?.[part]?.s ?? 1;
+    const cap = capHeightIn(parseFloat(cs.fontSize) * scale);
+    if (cap < MIN_CAP_IN) out.push({ level: "warn", title: `ADA: ${NAMES[part]} letters are small`, detail: `Capital letters are about ${cap.toFixed(2)}" tall. ADA signs need at least 5/8" (0.63"). Raise its size on the Style tab.` });
+    const fam = cs.fontFamily.split(",")[0]!.trim().replace(/^["']|["']$/g, "");
+    if (part === "range" && HARD_TO_READ.has(fam)) out.push({ level: "warn", title: "ADA: call-number font is condensed or decorative", detail: `${fam} is harder to read at a distance. ADA guidance favors plain sans-serif fonts such as Inter or DM Sans.` });
+  }
+  const ratio = contrastRatio(cfg.palette.text, cfg.palette.background);
+  if (ratio < 3) out.push({ level: "warn", title: "ADA: low contrast", detail: `Text and background contrast is ${ratio}:1. Aim for at least 3:1 for large sign text (about a 70% light-reflectance difference for fabricated signs).` });
   return out;
 }

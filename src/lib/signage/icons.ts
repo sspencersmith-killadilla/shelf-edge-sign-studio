@@ -12,7 +12,7 @@ import {
   Apple, Coffee, Dumbbell, Bike, Footprints, Stethoscope, BriefcaseBusiness,
   Scale, Coins, Languages, Accessibility, Ear, Eye, MessageCircle, Info,
   CircleHelp, CalendarDays, Ticket, Megaphone, Gift, ShoppingBag, Shield,
-  Sword, Castle, Ghost, Flame, type LucideIcon,
+  Sword, Castle, Ghost, Flame, ZoomIn, ThumbsUp, Earth, BadgePlus, Projector, Drill, MessageSquareText, BookHeadphones, type LucideIcon,
 } from "lucide-react";
 
 // Custom symbols use the same 24-unit, stroke-based geometry as Lucide.
@@ -27,6 +27,27 @@ const LocalAuthors = createLucideIcon("LocalAuthors", [
   ["path", { d: "M12 10a5 5 0 1 0-10 0c0 4 5 8 5 8s3-2.4 4.3-5", key: "pin" }],
   ["circle", { cx: "7", cy: "10", r: "1.5", key: "center" }],
   ["path", { d: "m14 17 5-5 3 3-5 5-4 1 1-4Zm3-3 3 3M2 22h20", key: "pen" }],
+]);
+
+const LargePrint = createLucideIcon("LargePrint", [
+  ["path", { d: "M3 4h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3Z", key: "page" }],
+  ["circle", { cx: "17", cy: "11", r: "4", key: "lens" }],
+  ["path", { d: "m20 14 2.5 2.5M5 8h4M5 11h3", key: "handle" }],
+]);
+const BoardBooks = createLucideIcon("BoardBooks", [
+  ["rect", { x: "3", y: "4", width: "15", height: "15", rx: "3", key: "board" }],
+  ["path", { d: "M18 7h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2", key: "back" }],
+  ["circle", { cx: "10.5", cy: "11.5", r: "3", key: "dot" }],
+]);
+const Microfilm = createLucideIcon("Microfilm", [
+  ["circle", { cx: "8", cy: "10", r: "5", key: "reel" }],
+  ["circle", { cx: "8", cy: "10", r: "1.2", key: "hub" }],
+  ["path", { d: "M8 15h13v5H8M11 15v5M14 15v5M17 15v5", key: "film" }],
+]);
+const WorldLanguages = createLucideIcon("WorldLanguages", [
+  ["circle", { cx: "10", cy: "12", r: "8", key: "globe" }],
+  ["path", { d: "M2 12h16M10 4a12 12 0 0 1 0 16M10 4a12 12 0 0 0 0 16", key: "lines" }],
+  ["path", { d: "M15 2h7v5h-3l-2 2V7h-2Z", key: "bubble" }],
 ]);
 
 export const ICON_CATEGORIES = ["Books & reading", "People & community", "Places & history", "Arts & media", "Science & technology", "Nature & outdoors", "Everyday life", "Library services"] as const;
@@ -147,6 +168,18 @@ export const SIGN_ICONS: SignIcon[] = [
   entry("Megaphone", "Announcements", "Library services", Megaphone),
   entry("Gift", "Gifts & donations", "Library services", Gift),
   entry("ShoppingBag", "Book sale", "Library services", ShoppingBag, "friends sale"),
+  entry("LargePrint", "Large print", "Books & reading", LargePrint, "low vision magnifier big type"),
+  entry("ZoomIn", "Large print (magnifier)", "Books & reading", ZoomIn, "low vision big type"),
+  entry("Audiobooks", "Audiobooks", "Arts & media", BookHeadphones, "audio cd listening spoken word"),
+  entry("GraphicNovels", "Graphic novels", "Books & reading", MessageSquareText, "comics manga speech bubble"),
+  entry("BoardBooks", "Board books", "Books & reading", BoardBooks, "babies toddlers picture books"),
+  entry("Microfilm", "Microfilm & local history", "Places & history", Microfilm, "archives genealogy reel"),
+  entry("Projector", "Microfilm reader", "Places & history", Projector, "local history archives"),
+  entry("LibraryOfThings", "Library of Things", "Library services", Drill, "tools gadgets borrow equipment"),
+  entry("NewReleases", "New releases", "Library services", BadgePlus, "new books just arrived"),
+  entry("StaffPicks", "Staff picks", "Library services", ThumbsUp, "recommended favorites"),
+  entry("WorldLanguages", "World languages", "Books & reading", WorldLanguages, "spanish español international foreign language"),
+  entry("Earth", "International", "Places & history", Earth, "world languages global"),
 ];
 
 export const ICON_MAP: Record<string, LucideIcon> = Object.fromEntries(SIGN_ICONS.map((icon) => [icon.id, icon.component]));

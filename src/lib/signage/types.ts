@@ -14,6 +14,8 @@ export interface SignConfig {
   showHeader: boolean;
   header: string;
   title: string;
+  /** Second-language title shown under the main title (e.g. Spanish). */
+  titleAlt: string;
   range: string;
   subRanges: string;
   showAisle: boolean;
@@ -47,6 +49,9 @@ export interface SignConfig {
   dir?: "ltr" | "rtl";
   qr?: string;
   braille?: boolean;
+  brailleGrade?: 1 | 2;
+  /** Mounting hardware overlay id (see HARDWARE in production.ts). */
+  hardware?: string;
   layout?: import("./layout").Layout;
   grid?: number;
   elements?: import("./layout").CustomElement[];

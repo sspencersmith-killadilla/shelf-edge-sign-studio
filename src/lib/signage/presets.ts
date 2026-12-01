@@ -39,7 +39,7 @@ export function applyCollection(cfg: SignConfig, id: CollectionId): SignConfig {
 
 export const DEFAULT_CONFIG: SignConfig = applyCollection({
   collection: "adult-fiction", template: "civic", showHeader: true, header: "ROY & HELEN HALL MEMORIAL LIBRARY",
-  title: "", range: "", subRanges: "", showAisle: true, aisle: "AISLE 04", showZone: true, zone: "2ND FLOOR • WEST WING",
+  title: "", titleAlt: "", range: "", subRanges: "", showAisle: true, aisle: "AISLE 04", showZone: true, zone: "2ND FLOOR • WEST WING",
   arrow: "right", footer: "Need help? Ask at the Reference Desk", showIcon: true, icon: "BookOpen",
   palette: { primary: "#000", accent: "#000", text: "#000", background: "#fff" }, headingFont: "Inter", bodyFont: "Inter",
   titleScale: 1, rangeScale: 1, bodyScale: 1, align: "center", image: null, imageFit: "cover", focal: "center",

@@ -74,3 +74,15 @@ When you upload a background photo on the Style tab, the sign colors are picked 
 ## Building a fully custom panel
 
 Choose **Blank Page** on the Style tab, or click **Start with a blank page** in the element panel over the preview. Use **Add element** to place text, boxes, circles, lines and icons. Each one can be moved on the snap grid, resized, rotated, recolored and (for text) curved. **Delete this element** removes an added element for good. Added elements also work on top of any of the five templates.
+
+## Tools tab: production, batch and accessibility
+
+- **Print on office paper (tiling):** splits a large sign across Letter or Tabloid sheets. Each page is numbered (row and column), has corner marks, and a dashed line shows the overlap to glue or tape.
+- **Mounting hardware:** pick a channel, acrylic frame or clip style. A red striped area on the preview shows what the holder will hide, and the print check warns about text, QR codes or braille under it. Measure your own holders, as sizes vary by vendor.
+- **Vector export (SVG):** text stays as text and scales cleanly. Some design apps open it as an embedded web page; use the PDF if yours does.
+- **Catalog QR code:** pick your catalog system (BiblioCommons, Aspen, Vega, Polaris, SirsiDynix, Koha, Evergreen, WorldCat), enter its address, and the QR code links to a search for the sign's call numbers.
+- **Shift helper:** upload a shelflist CSV with a "call number" column and optional "items" count, choose the number of panels, and the studio sorts and splits it evenly. Changing where one panel ends moves the next panel's start to match. "Create signs" adds them to Saved.
+- **Batch style sync:** applies the current sign's colors, fonts, template and layout to every saved sign while keeping each sign's wording, call numbers and aisle.
+- **Audit & print shop:** an aisle audit sheet (6 thumbnails per page with checkboxes) and a CSV manifest with file names, sizes, aisles, substrate and finish.
+
+**Second-language title** (Content tab) adds a smaller italic line under the title. **Braille** can now show Grade 2 (contracted) as well as Grade 1; it is a reference for your sign fabricator. The print check also adds ADA hints: capital letters under 5/8", condensed call-number fonts, and low contrast.

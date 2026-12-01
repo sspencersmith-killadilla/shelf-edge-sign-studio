@@ -32,3 +32,27 @@ export function cmykRisk(hex: string) {
   const sat = max === 0 ? 0 : (max - min) / max;
   return sat > 0.8 && max > 0.85;
 }
+
+const WORDSIGNS: Record<string, string> = { but: "⠃", can: "⠉", do: "⠙", every: "⠑", from: "⠋", go: "⠛", have: "⠓", just: "⠚", knowledge: "⠅", like: "⠇", more: "⠍", not: "⠝", people: "⠏", quite: "⠟", rather: "⠗", so: "⠎", that: "⠞", us: "⠥", very: "⠧", will: "⠺", it: "⠭", you: "⠽", as: "⠵", and: "⠯", for: "⠿", of: "⠷", the: "⠮", with: "⠾" };
+const GROUPS: [string, string][] = [["and", "⠯"], ["for", "⠿"], ["of", "⠷"], ["the", "⠮"], ["with", "⠾"], ["ing", "⠬"], ["ch", "⠡"], ["sh", "⠩"], ["th", "⠹"], ["wh", "⠱"], ["ou", "⠳"], ["st", "⠌"], ["gh", "⠣"], ["ed", "⠫"], ["er", "⠻"], ["ow", "⠪"], ["ar", "⠜"]];
+
+/** Contracted (UEB Grade 2) preview: whole-word signs, strong contractions and common groupsigns. Reference only. */
+export function toBraille2(text: string) {
+  return text.split(/(\s+)/).map((tok) => {
+    if (!tok.trim()) return "⠀";
+    const m = tok.match(/^([A-Za-z]+)(.*)$/);
+    if (!m) return toBraille(tok);
+    const [, word, tail] = m as unknown as [string, string, string];
+    const lower = word.toLowerCase();
+    const caps = word.length > 1 && word === word.toUpperCase() ? "⠠⠠" : word[0] !== word[0]!.toLowerCase() ? "⠠" : "";
+    let body = WORDSIGNS[lower];
+    if (!body) {
+      body = "";
+      for (let i = 0; i < lower.length;) {
+        const g = GROUPS.find(([k]) => lower.startsWith(k, i));
+        if (g) { body += g[1]; i += g[0].length; } else { body += toBraille(lower[i]!); i++; }
+      }
+    }
+    return caps + body + toBraille(tail);
+  }).join("");
+}

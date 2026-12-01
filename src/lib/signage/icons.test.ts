@@ -14,7 +14,7 @@ describe("sign icon catalog", () => {
     for (const icon of SIGN_ICONS) expect(icon.component).toBeDefined();
   });
   it("finds graphic novels through the comic books search keywords", () => {
-    expect(filterSignIcons("graphic novels").map((icon) => icon.id)).toEqual(["ComicBooks"]);
+    expect(filterSignIcons("graphic novels").map((icon) => icon.id)).toEqual(expect.arrayContaining(["ComicBooks", "GraphicNovels"]));
   });
   it("finds local authors with a case-insensitive multi-word search", () => {
     expect(filterSignIcons("  LOCAL authors ").map((icon) => icon.id)).toEqual(["LocalAuthors"]);

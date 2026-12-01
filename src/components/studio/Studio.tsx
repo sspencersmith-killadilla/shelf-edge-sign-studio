@@ -19,6 +19,7 @@ import { runPreflight, type Issue } from "@/lib/signage/preflight";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ClipboardCheck, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Sidebar } from "./Sidebar";
+import { bestTiling, hardwareZones, manifestCsv, fileNameFor } from "@/lib/signage/production";
 import { TextStyleControls, CUSTOM_FONT_BASE } from "./TextStyle";
 import { TEXT_FIELDS, isTextPart } from "@/lib/signage/layout";
 
@@ -178,6 +179,75 @@ export function Studio() {
     } catch (e) { console.error(e); toast.error("PDF export failed.", { id: t }); }
     finally { host.remove(); setBusy(null); }
   };
+  /** Renders any config off-screen to a PNG data URL at the given pixel ratio. */
+  const renderOff = async (c: SignConfig, ratio: number) => {
+    const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-100000px;top:0;"; document.body.appendChild(host);
+    const { createRoot } = await import("react-dom/client"); const { flushSync } = await import("react-dom"); const { toPng } = await import("html-to-image");
+    const root = createRoot(host);
+    try { ensureFont(c.headingFont); ensureFont(c.bodyFont); flushSync(() => root.render(<SignRenderer cfg={c} />)); await document.fonts.ready;
+      return await toPng(host.firstElementChild as HTMLElement, { pixelRatio: ratio, width: c.width * CSS_PX_PER_IN, height: c.height * CSS_PX_PER_IN });
+    } finally { root.unmount(); host.remove(); }
+  };
+  const tilePdf = async (sheet: "letter" | "tabloid", overlap: number) => {
+    setBusy("all"); const t = toast.loading("Splitting into printer pages…");
+    try {
+      const [sw, sh] = sheet === "letter" ? [8.5, 11] : [11, 17];
+      const { tiles, sheetW, sheetH } = bestTiling(cfg.width, cfg.height, sw, sh, overlap);
+      const r = exportPixelRatio(cfg.width, cfg.height); const dpi = r.ratio * CSS_PX_PER_IN;
+      const url = await renderOff(cfg, r.ratio);
+      const img = new Image(); img.src = url; await img.decode();
+      const { jsPDF } = await import("jspdf"); const o = sheetW > sheetH ? "landscape" : "portrait";
+      const pdf = new jsPDF({ unit: "in", format: [sheetW, sheetH], orientation: o }); const M = 0.25;
+      const cols = Math.max(...tiles.map((x) => x.col)) + 1, rows = Math.max(...tiles.map((x) => x.row)) + 1;
+      tiles.forEach((tl, i) => {
+        if (i) pdf.addPage([sheetW, sheetH], o);
+        const cv = document.createElement("canvas"); cv.width = Math.round(tl.sw * dpi); cv.height = Math.round(tl.sh * dpi);
+        cv.getContext("2d")!.drawImage(img, tl.sx * dpi, tl.sy * dpi, tl.sw * dpi, tl.sh * dpi, 0, 0, cv.width, cv.height);
+        pdf.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", M, M, tl.sw, tl.sh, undefined, "FAST");
+        pdf.setDrawColor(120); pdf.setLineWidth(0.01); pdf.setLineDashPattern([0.08, 0.06], 0);
+        if (tl.col > 0) pdf.line(M + overlap, M, M + overlap, M + tl.sh);
+        if (tl.row > 0) pdf.line(M, M + overlap, M + tl.sw, M + overlap);
+        pdf.setLineDashPattern([], 0); pdf.setDrawColor(0);
+        for (const [x, y] of [[M, M], [M + tl.sw, M], [M, M + tl.sh], [M + tl.sw, M + tl.sh]] as const) { pdf.line(x - 0.15, y, x + 0.15, y); pdf.line(x, y - 0.15, x, y + 0.15); pdf.circle(x, y, 0.06); }
+        pdf.setFontSize(7); pdf.setTextColor(80);
+        pdf.text(`Tile ${tl.row + 1}-${tl.col + 1} (row ${tl.row + 1} of ${rows}, column ${tl.col + 1} of ${cols}) · page ${i + 1} of ${tiles.length} · overlap ${overlap}" on dashed edges`, M, sheetH - 0.1);
+      });
+      pdf.save(`${fileBase}-tiled-${sheet}.pdf`); toast.success(`Split onto ${tiles.length} ${sheet} page${tiles.length === 1 ? "" : "s"}`, { id: t });
+    } catch (e) { console.error(e); toast.error("Tiled PDF failed.", { id: t }); } finally { setBusy(null); }
+  };
+  const exportSvg = async () => {
+    const node = signRef.current; if (!node) return;
+    try { await document.fonts.ready; const { toSvg } = await import("html-to-image"); const url = await toSvg(node, { width: W, height: H });
+      const a = document.createElement("a"); a.href = url; a.download = `${fileBase}.svg`; a.click(); toast.success("SVG exported");
+    } catch (e) { console.error(e); toast.error("SVG export failed."); }
+  };
+  const auditPdf = async () => {
+    if (!saved.length) return;
+    setBusy("all"); const t = toast.loading("Building aisle audit sheet…");
+    try {
+      const { jsPDF } = await import("jspdf"); const pdf = new jsPDF({ unit: "in", format: "letter" });
+      const cw = 2.5, ch = 3.2, gx = 0.5, gy = 0.75;
+      for (const [i, s] of saved.entries()) {
+        const k = i % 6; if (i && !k) pdf.addPage();
+        if (!k) { pdf.setFontSize(12); pdf.setTextColor(0); pdf.text("Aisle audit sheet · check each sign against the shelf, in order", 0.5, 0.5); }
+        const x = gx + (k % 3) * (cw + 0.25), y = gy + Math.floor(k / 3) * (ch + 1.6);
+        const sc = Math.min(cw / s.config.width, ch / s.config.height), w = s.config.width * sc, h = s.config.height * sc;
+        const url = await renderOff(s.config, Math.max(0.4, 150 / CSS_PX_PER_IN * sc));
+        pdf.addImage(url, "PNG", x + (cw - w) / 2, y, w, h, undefined, "FAST"); pdf.setDrawColor(180); pdf.rect(x + (cw - w) / 2, y, w, h);
+        pdf.setFontSize(8); pdf.setTextColor(0);
+        pdf.text(pdf.splitTextToSize(`${i + 1}. ${s.name}`, cw), x, y + ch + 0.2);
+        pdf.setTextColor(90); pdf.text(pdf.splitTextToSize(`${s.config.aisle} · ${s.config.range.replace(/\n/g, " ")}`, cw), x, y + ch + 0.5);
+        pdf.rect(x, y + ch + 0.75, 0.14, 0.14); pdf.text("Checked", x + 0.22, y + ch + 0.86);
+        toast.loading(`Rendered ${i + 1} of ${saved.length}…`, { id: t });
+      }
+      pdf.save("aisle-audit-sheet.pdf"); toast.success("Audit sheet ready", { id: t });
+    } catch (e) { console.error(e); toast.error("Audit sheet failed.", { id: t }); } finally { setBusy(null); }
+  };
+  const exportManifest = () => {
+    const blob = new Blob([manifestCsv(saved)], { type: "text/csv" }); const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "print-shop-manifest.csv"; a.click(); URL.revokeObjectURL(a.href);
+    toast.success(`Manifest lists ${saved.length} sign${saved.length === 1 ? "" : "s"} (files named like ${fileNameFor(saved[0]?.config ?? cfg, 0)})`);
+  };
   const flip = { left: "right", right: "left" } as const;
   const exportAll = () => pdfFrom(saved.map((s) => s.config), "library-signs.pdf");
   const shopPdf = () => pdfFrom([cfg], `${fileBase}-print-shop.pdf`, true);
@@ -231,7 +301,7 @@ export function Studio() {
           </div>
         </header>
         <div className="relative flex min-h-0 flex-1">
-          {open && <aside className="absolute inset-y-0 left-0 z-20 w-[min(380px,90vw)] shrink-0 border-r border-border bg-sidebar shadow-lg md:static md:shadow-none"><Sidebar unit={unit} setUnit={setUnit} exportAll={() => void exportAll()} shopPdf={guard(() => void shopPdf())} duplexPdf={guard(() => void duplexPdf())} cfg={cfg} set={set} replace={setCfg} saved={saved} setSaved={setSaved} /></aside>}
+          {open && <aside className="absolute inset-y-0 left-0 z-20 w-[min(380px,90vw)] shrink-0 border-r border-border bg-sidebar shadow-lg md:static md:shadow-none"><Sidebar unit={unit} setUnit={setUnit} exportAll={() => void exportAll()} shopPdf={guard(() => void shopPdf())} duplexPdf={guard(() => void duplexPdf())} cfg={cfg} set={set} replace={setCfg} saved={saved} setSaved={setSaved} tools={{ tilePdf: (s, o) => check(() => void tilePdf(s, o)), exportSvg: () => check(() => void exportSvg()), auditPdf: () => void auditPdf(), exportManifest, busy: !!busy }} /></aside>}
           <main ref={viewRef} className="canvas-backdrop relative min-w-0 flex-1 cursor-grab select-none overflow-hidden active:cursor-grabbing"
             style={{ touchAction: "none" }}
             onPointerDown={(e) => {
@@ -264,6 +334,7 @@ export function Studio() {
                 return <div data-snap-grid className="pointer-events-none absolute inset-0" style={{ zIndex: 20, backgroundImage: `${ln("rgba(0,0,0,0.28)", 0)}, ${ln("rgba(255,255,255,0.45)", lw)}`, backgroundSize: `${st}px ${st}px` }} />; })()}
               {sel && <SelBox root={signRef.current} n={sel} zoom={zoom} cfg={cfg} resizable={!editing && (isTextPart(sel) || selCustom?.kind === "text")} onResize={(w, h, first) => { const sn = (v: number) => Math.max(0.25, grid > 0 ? Math.round(v / grid) * grid : Math.round(v * 100) / 100); (first ? setCfg : setCfgRaw)((c: SignConfig) => ({ ...c, layout: { ...c.layout, [sel]: { x: 0, y: 0, ...c.layout?.[sel], ...(w !== undefined ? { bw: sn(w) } : {}), ...(h !== undefined ? { bh: sn(h) } : {}) } } })); }} />}
               {editing && <InlineEdit root={signRef.current} n={editing} zoom={zoom} cfg={cfg} value={isTextPart(editing) ? cfg[TEXT_FIELDS[editing]] : cfg.elements?.find((x) => x.id === editing)?.text ?? ""} onChange={(v) => { if (isTextPart(editing)) set({ [TEXT_FIELDS[editing]]: v }); else patchCustom(editing, { text: v }); }} onDone={() => setEditing(null)} />}
+              {hardwareZones(cfg.hardware, cfg.width, cfg.height).map((z, i) => <div key={i} data-hardware-zone className="pointer-events-none absolute" style={{ zIndex: 21, left: z.x * CSS_PX_PER_IN, top: z.y * CSS_PX_PER_IN, width: z.w * CSS_PX_PER_IN, height: z.h * CSS_PX_PER_IN, background: "repeating-linear-gradient(45deg, rgba(220,38,38,0.45) 0 6px, rgba(220,38,38,0.15) 6px 12px)", outline: `${1 / zoom}px solid rgb(220,38,38)` }} title="Covered by mounting hardware" />)}
               {guides && (<div className="pointer-events-none absolute inset-0">
                 <div className="guide-bleed absolute" style={{ inset: b, borderWidth: 1 / zoom }} />
                 <div className="guide-safe absolute" style={{ inset: g, borderWidth: 1 / zoom }} />

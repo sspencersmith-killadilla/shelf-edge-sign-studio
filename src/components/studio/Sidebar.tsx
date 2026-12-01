@@ -1,3 +1,4 @@
+import { ToolsPanel } from "./ToolsPanel";
 import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, ArrowLeftRight, Ban, Copy, Download, Trash2, Upload, RotateCcw, ImagePlus } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,28 +29,31 @@ import { Field, RangeField, Seg, ColorField } from "./Field";
 import { TextStyleControls, CUSTOM_FONT_BASE } from "./TextStyle";
 import { ELEMENT_LABELS, TEXT_FIELDS, type TextPart } from "@/lib/signage/layout";
 
-interface Props { shopPdf: () => void; duplexPdf: () => void; unit: Unit; setUnit: (u: Unit) => void; exportAll: () => void; cfg: SignConfig; set: (p: Partial<SignConfig>) => void; replace: (c: SignConfig | ((c: SignConfig) => SignConfig)) => void; saved: SavedSign[]; setSaved: (s: SavedSign[]) => void }
+export interface Tools { tilePdf: (sheet: "letter" | "tabloid", overlap: number) => void; exportSvg: () => void; auditPdf: () => void; exportManifest: () => void; busy: boolean }
+interface Props { tools: Tools; shopPdf: () => void; duplexPdf: () => void; unit: Unit; setUnit: (u: Unit) => void; exportAll: () => void; cfg: SignConfig; set: (p: Partial<SignConfig>) => void; replace: (c: SignConfig | ((c: SignConfig) => SignConfig)) => void; saved: SavedSign[]; setSaved: (s: SavedSign[]) => void }
 
 const ARROW_OPTS: { v: Arrow; l: React.ReactNode }[] = [
   { v: "none", l: <Ban className="mx-auto size-3.5" /> }, { v: "left", l: <ArrowLeft className="mx-auto size-3.5" /> }, { v: "right", l: <ArrowRight className="mx-auto size-3.5" /> },
   { v: "up", l: <ArrowUp className="mx-auto size-3.5" /> }, { v: "down", l: <ArrowDown className="mx-auto size-3.5" /> }, { v: "both", l: <ArrowLeftRight className="mx-auto size-3.5" /> },
 ];
 
-export function Sidebar({ cfg, set, replace, saved, setSaved, unit, setUnit, exportAll, shopPdf, duplexPdf }: Props) {
+export function Sidebar({ tools, cfg, set, replace, saved, setSaved, unit, setUnit, exportAll, shopPdf, duplexPdf }: Props) {
   const t = useT();
   return (
     <Tabs defaultValue="content" className="flex h-full flex-col">
-      <TabsList className="mx-4 mt-3 grid grid-cols-4">
+      <TabsList className="mx-4 mt-3 grid grid-cols-5">
         <TabsTrigger value="content" className="text-xs">{t("Content")}</TabsTrigger>
         <TabsTrigger value="style" className="text-xs">{t("Style")}</TabsTrigger>
         <TabsTrigger value="size" className="text-xs">{t("Size")}</TabsTrigger>
         <TabsTrigger value="saved" className="text-xs">{t("Saved")}</TabsTrigger>
+        <TabsTrigger value="tools" className="text-xs">Tools</TabsTrigger>
       </TabsList>
       <div className="flex-1 overflow-y-auto px-4 pb-8">
         <TabsContent value="content" className="space-y-5 pt-3"><ContentTab cfg={cfg} set={set} replace={replace} /></TabsContent>
         <TabsContent value="style" className="space-y-5 pt-3"><StyleTab cfg={cfg} set={set} /></TabsContent>
         <TabsContent value="size" className="space-y-5 pt-3"><SizeTab cfg={cfg} set={set} unit={unit} setUnit={setUnit} shopPdf={shopPdf} duplexPdf={duplexPdf} /></TabsContent>
         <TabsContent value="saved" className="space-y-5 pt-3"><SavedTab cfg={cfg} replace={replace} saved={saved} setSaved={setSaved} exportAll={exportAll} /></TabsContent>
+        <TabsContent value="tools" className="space-y-5 pt-3"><ToolsPanel cfg={cfg} set={set} saved={saved} setSaved={setSaved} tools={tools} /></TabsContent>
       </div>
     </Tabs>
   );
@@ -80,6 +84,8 @@ function ContentTab({ cfg, set, replace }: Pick<Props, "cfg" | "set" | "replace"
     <Field label="Library header" toggle={cfg.showHeader} onToggle={(v) => set({ showHeader: v })}><Textarea rows={2} value={cfg.header} onChange={(e) => set({ header: e.target.value })} />
       <button className="text-xs font-medium text-primary hover:underline" onClick={() => { persistBrand({ header: cfg.header, footer: cfg.footer }); toast.success("Saved as your library's default name and footer"); }}>Make this my library's default</button></Field>
     <Field label="Section title"><Textarea rows={2} value={cfg.title} onChange={(e) => set({ title: e.target.value })} /></Field>
+    <Field label="Second-language title"><Textarea rows={2} placeholder="e.g. FICCIÓN PARA ADULTOS" value={cfg.titleAlt} onChange={(e) => set({ titleAlt: e.target.value })} />
+      <p className="text-xs text-muted-foreground">Shown under the title, smaller and in italics. Leave empty to hide.</p></Field>
     <Field label="Call number range"><Textarea rows={2} value={cfg.range} onChange={(e) => set({ range: e.target.value })} /></Field>
     <Field label="Sub-ranges / genres"><Textarea rows={3} value={cfg.subRanges} onChange={(e) => set({ subRanges: e.target.value })} /></Field>
     <Field label="Aisle / bay" toggle={cfg.showAisle} onToggle={(v) => set({ showAisle: v })}><Textarea rows={2} value={cfg.aisle} onChange={(e) => set({ aisle: e.target.value })} /></Field>
@@ -89,7 +95,8 @@ function ContentTab({ cfg, set, replace }: Pick<Props, "cfg" | "set" | "replace"
     <Field label="QR code link"><Input placeholder="https://catalog.yourlibrary.org/…" value={cfg.qr ?? ""} onChange={(e) => set({ qr: e.target.value })} />
       <p className="text-xs text-muted-foreground">Adds a scannable code in the bottom corner. Leave empty to hide.</p></Field>
     <Field label="Braille preview" toggle={!!cfg.braille} onToggle={(v) => set({ braille: v })}>
-      <p className="text-xs text-muted-foreground">Shows the call number range in Grade 1 braille as a reference for your sign maker. Printed dots are not tactile, so ADA signs need a fabricated raised-braille panel.</p></Field>
+      <Seg value={String(cfg.brailleGrade ?? 1)} options={[{ v: "1", l: "Grade 1" }, { v: "2", l: "Grade 2 (contracted)" }]} onChange={(v) => set({ brailleGrade: v === "2" ? 2 : 1 })} />
+      <p className="text-xs text-muted-foreground">Shows the call number range in braille as a reference for your sign maker. Printed dots are not tactile, so ADA signs need a fabricated raised-braille panel.</p></Field>
     <Field label="Text direction"><Seg value={cfg.dir ?? "ltr"} options={[{ v: "ltr", l: "Left to right" }, { v: "rtl", l: "Right to left" }]} onChange={(v) => set({ dir: v })} /></Field>
     <Field label="Icon" toggle={cfg.showIcon} onToggle={(v) => set({ showIcon: v })}>
       <IconPicker value={cfg.icon} customIcon={cfg.customIcon} onSelect={(icon) => set({ icon, showIcon: true })} />

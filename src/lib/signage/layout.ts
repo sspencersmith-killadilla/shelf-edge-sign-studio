@@ -3,7 +3,7 @@ export interface ElementLayout { x: number; y: number; s?: number; curve?: numbe
 export type Layout = Record<string, ElementLayout>;
 
 export const ELEMENT_LABELS: Record<string, string> = {
-  header: "Library header", title: "Title", range: "Call number", sub: "Sub-ranges", aisle: "Aisle", zone: "Floor / zone", footer: "Footer", icon: "Icon", arrow: "Arrow",
+  header: "Library header", title: "Title", title2: "Second-language title", range: "Call number", sub: "Sub-ranges", aisle: "Aisle", zone: "Floor / zone", footer: "Footer", icon: "Icon", arrow: "Arrow",
   frame: "Outer frame", qr: "QR code", braille: "Braille reference",
   "header-band": "Header band", "accent-bar": "Accent stripe", "footer-rule": "Footer line",
   "outer-frame": "Editorial outer frame", "inner-frame": "Editorial inner frame", "title-rule": "Title divider", "range-rule": "Call-number divider",
@@ -13,13 +13,13 @@ export const ELEMENT_LABELS: Record<string, string> = {
   "scrim": "Image shade", "glass-card": "Glass card", "card-accent": "Card accent line",
 };
 /** Template text parts mapped to the sign field that holds their wording. */
-export const TEXT_FIELDS = { header: "header", title: "title", range: "range", sub: "subRanges", aisle: "aisle", zone: "zone", footer: "footer" } as const;
+export const TEXT_FIELDS = { header: "header", title: "title", title2: "titleAlt", range: "range", sub: "subRanges", aisle: "aisle", zone: "zone", footer: "footer" } as const;
 export type TextPart = keyof typeof TEXT_FIELDS;
 export const isTextPart = (n: string): n is TextPart => n in TEXT_FIELDS;
 /** Elements that are plain text and can be curved along an arc. */
-export const CURVABLE = ["header", "title", "range", "sub", "zone", "footer"];
+export const CURVABLE = ["header", "title", "title2", "range", "sub", "zone", "footer"];
 
-const COMMON_PARTS = ["header", "title", "range", "sub", "aisle", "zone", "footer", "icon", "arrow", "frame", "qr", "braille"];
+const COMMON_PARTS = ["header", "title", "title2", "range", "sub", "aisle", "zone", "footer", "icon", "arrow", "frame", "qr", "braille"];
 const TEMPLATE_PARTS: Record<string, string[]> = {
   civic: ["header-band", "accent-bar", "footer-rule"],
   editorial: ["outer-frame", "inner-frame", "title-rule", "range-rule"],
