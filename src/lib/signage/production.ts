@@ -1,4 +1,5 @@
 import type { SavedSign, SignConfig } from "./types";
+import { opacUrl, type OpacId } from "./opac";
 
 /** One printable sheet of a tiled poster. Source offsets/sizes are in sign inches. */
 export interface Tile { row: number; col: number; sx: number; sy: number; sw: number; sh: number }
@@ -45,8 +46,12 @@ export const STYLE_KEYS = ["template", "palette", "headingFont", "bodyFont", "ti
 export function syncStyle(from: SignConfig, to: SignConfig): SignConfig {
   const out = { ...to } as Record<string, unknown>;
   for (const k of STYLE_KEYS) out[k] = structuredClone(from[k]);
-  const layout: SignConfig["layout"] = {};
-  for (const [k, v] of Object.entries(from.layout ?? {})) layout[k] = { ...v };
+  const layout: SignConfig["layout"] = structuredClone(from.layout ?? {});
+  // Custom content belongs to the destination, not the master design.
+  for (const e of to.elements ?? []) {
+    const customLayout = to.layout?.[e.id];
+    if (customLayout) layout[e.id] = structuredClone(customLayout);
+  }
   out["layout"] = layout;
   return out as unknown as SignConfig;
 }
@@ -56,7 +61,44 @@ export const fileNameFor = (c: SignConfig, i: number) => `${String(i + 1).padSta
 
 /** Print-shop manifest: one row per sign in shelf order. */
 export function manifestCsv(signs: SavedSign[]) {
-  const head = ["#", "File", "Name", "Aisle", "Title", "Call numbers", "Width (in)", "Height (in)", "Quantity", "Substrate", "Finish", "Mounting"];
-  const rows = signs.map((s, i) => [i + 1, fileNameFor(s.config, i), s.name, s.config.aisle, s.config.title.replace(/\n/g, " "), s.config.range.replace(/\n/g, " "), s.config.width, s.config.height, 1, s.config.width * s.config.height > 200 ? "3 mm PVC or rigid styrene" : "80 lb cover stock or 0.03\" styrene", "Non-glare matte (ADA)", HARDWARE.find((h) => h.id === s.config.hardware)?.label ?? "None"]);
+  const head = ["#", "File", "Name", "Aisle", "Title", "Call numbers", "Width (in)", "Height (in)", "Quantity", "Substrate", "Finish", "Mounting", "Zone/Floor"];
+  const rows = signs.map((s, i) => [i + 1, fileNameFor(s.config, i), s.name, s.config.aisle, s.config.title.replace(/\n/g, " "), s.config.range.replace(/\n/g, " "), s.config.width, s.config.height, 1, s.config.width * s.config.height > 200 ? "3 mm PVC or rigid styrene" : "80 lb cover stock or 0.03\" styrene", "Non-glare matte (ADA)", HARDWARE.find((h) => h.id === s.config.hardware)?.label ?? "None", s.config.zone]);
   return [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
+}
+
+export type BatchFilter = { kind: "all" | "zone" | "aisle" | "template"; value: string };
+export function matchesBatch(sign: SavedSign, filter: BatchFilter) {
+  const value = filter.value.trim().toLowerCase();
+  if (filter.kind === "all") return true;
+  if (filter.kind === "zone") return sign.config.zone.trim().toLowerCase() === value;
+  if (filter.kind === "aisle") return !!value && sign.config.aisle.trim().toLowerCase().startsWith(value);
+  return sign.config.template === filter.value;
+}
+export type BulkChange =
+  | { kind: "zone"; value: string }
+  | { kind: "arrow"; value: SignConfig["arrow"] }
+  | { kind: "footer"; enabled: boolean }
+  | { kind: "qr"; preset: OpacId | "shared"; address: string };
+
+export function bulkUpdate(signs: SavedSign[], ids: ReadonlySet<string>, change: BulkChange): SavedSign[] {
+  if (change.kind === "qr") {
+    const url = new URL(change.address.includes("://") ? change.address : `https://${change.address}`);
+    if (!["https:", "http:"].includes(url.protocol) || !url.hostname.includes(".")) throw new Error("Enter a valid HTTP or HTTPS catalog address");
+  }
+  return signs.map((s) => {
+    if (!ids.has(s.id)) return s;
+    const c = s.config;
+    let patch: Partial<SignConfig>;
+    if (change.kind === "zone") patch = { zone: change.value.trim(), showZone: !!change.value.trim() };
+    else if (change.kind === "arrow") patch = { arrow: change.value, layout: { ...c.layout, arrow: { x: 0, y: 0, ...c.layout?.["arrow"], hidden: change.value === "none" } } };
+    else if (change.kind === "footer") patch = { layout: { ...c.layout, footer: { x: 0, y: 0, ...c.layout?.["footer"], hidden: !change.enabled } } };
+    else patch = { qr: change.preset === "shared" ? new URL(change.address.includes("://") ? change.address : `https://${change.address}`).href : opacUrl(change.preset, change.address, c.range), layout: { ...c.layout, qr: { x: 0, y: 0, ...c.layout?.["qr"], hidden: false } } };
+    return { ...s, config: { ...c, ...patch }, savedAt: Date.now() };
+  });
+}
+
+export function handoffSummary(signs: SavedSign[], warnings: string[] = []) {
+  return ["# Library signage production handoff", "", "PDF: print-shop-signs.pdf — one page per sign in Saved order. Trim sizes exclude 0.125 inch bleed and crop-mark margins. Print at actual size; colors are RGB and require a shop proof.", "Manifest File names identify suggested individual output names; PDF page numbers follow the # column. Substrate and finish are suggestions, not a compliance certification.", "", "## Tactile Braille / accessibility", "Printed Braille dots are NOT tactile. The Grade 2 preview is a limited common-contraction approximation, NOT a complete UEB translation. A qualified fabricator must translate the source wording, verify language, dot dimensions, spacing, raised characters, placement and applicable local accessibility requirements. No fabrication-ready Braille paths are supplied.", "", "## Preflight review", ...(warnings.length ? warnings : ["No preflight warnings detected; this is not an accessibility certification."]), "", ...signs.flatMap((s, i) => [
+    `## ${i + 1}. ${s.name}`, `Suggested file: ${fileNameFor(s.config, i)}`, `Trim: ${s.config.width} × ${s.config.height} inches`, `Template: ${s.config.template}`, `Zone/Floor: ${s.config.zone}`, `Aisle: ${s.config.aisle}`, `Title: ${s.config.title}`, `Second-language title: ${s.config.titleAlt}`, `Call-number source wording: ${s.config.range}`, `Sub-ranges: ${s.config.subRanges}`, `Footer source wording: ${s.config.footer}`, `Catalog QR: ${s.config.qr || "None"}`, `Braille reference requested: ${s.config.braille ? `Grade ${s.config.brailleGrade ?? 1}; translate the call-number source wording independently` : "No; confirm tactile requirements with the library"}`, `Mounting: ${HARDWARE.find((h) => h.id === s.config.hardware)?.label ?? "None"}`, ...((s.config.elements ?? []).filter((e) => e.kind === "text").map((e) => `Custom text source: ${e.text ?? ""}`)), "",
+  ])].join("\n");
 }

@@ -19,7 +19,7 @@ import { runPreflight, type Issue } from "@/lib/signage/preflight";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ClipboardCheck, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Sidebar } from "./Sidebar";
-import { bestTiling, hardwareZones, manifestCsv, fileNameFor } from "@/lib/signage/production";
+import { bestTiling, hardwareZones, manifestCsv, fileNameFor, handoffSummary } from "@/lib/signage/production";
 import { TextStyleControls, CUSTOM_FONT_BASE } from "./TextStyle";
 import { TEXT_FIELDS, isTextPart } from "@/lib/signage/layout";
 
@@ -49,6 +49,8 @@ export function Studio() {
   const [zoom, setZoom] = useState(0.3);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [busy, setBusy] = useState<string | null>(null);
+  const [packetOpen, setPacketOpen] = useState(false);
+  const [packetScope, setPacketScope] = useState<"saved" | "current">("saved");
   const viewRef = useRef<HTMLDivElement>(null);
   const signRef = useRef<HTMLDivElement>(null);
   const W = cfg.width * CSS_PX_PER_IN, H = cfg.height * CSS_PX_PER_IN;
@@ -143,7 +145,7 @@ export function Studio() {
       pdf.save(`${fileBase}.pdf`); toast.success("PDF exported");
     } catch (e) { console.error(e); toast.error("PDF export failed."); } finally { setBusy(null); }
   };
-  const pdfFrom = async (list: SignConfig[], name: string, shop = false) => {
+  const pdfFrom = async (list: SignConfig[], name: string, shop = false, packetSigns?: SavedSign[]) => {
     if (!list.length) return;
     setBusy("all"); const t = toast.loading(`Rendering ${list.length} page${list.length === 1 ? "" : "s"}…`);
     const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-100000px;top:0;";
@@ -152,12 +154,19 @@ export function Studio() {
     try {
       const { toPng } = await import("html-to-image"); const { jsPDF } = await import("jspdf");
       let pdf: InstanceType<typeof jsPDF> | null = null;
+      const packetWarnings: string[] = [];
       const BL = 0.125, MK = 0.375; // bleed, crop-mark margin (inches)
       for (const [i, c] of list.entries()) {
         ensureFont(c.headingFont); ensureFont(c.bodyFont);
         const el = document.createElement("div"); host.appendChild(el);
         const root = createRoot(el); flushSync(() => root.render(<SignRenderer cfg={c} />));
         await document.fonts.ready;
+        if (packetSigns) {
+          const node = el.firstElementChild;
+          if (!(node instanceof HTMLElement)) throw new Error("Sign did not render");
+          const issues = await runPreflight(node, c);
+          packetWarnings.push(...issues.map((issue) => `Page ${i + 1} (${packetSigns[i]?.name ?? c.title}): ${issue.title} — ${issue.detail}`));
+        }
         const r = exportPixelRatio(c.width, c.height);
         const url = await toPng(el.firstElementChild as HTMLElement, { pixelRatio: r.ratio, width: c.width * CSS_PX_PER_IN, height: c.height * CSS_PX_PER_IN });
         const off = shop ? BL + MK : 0;
@@ -175,7 +184,14 @@ export function Studio() {
         root.unmount(); el.remove();
         toast.loading(`Rendered ${i + 1} of ${list.length}…`, { id: t });
       }
-      pdf?.save(name); toast.success(`Exported ${list.length} page${list.length === 1 ? "" : "s"}`, { id: t });
+      if (pdf && packetSigns) {
+        if (packetWarnings.length && !confirm(`Production preflight found ${packetWarnings.length} issues:\n\n${packetWarnings.slice(0, 6).join("\n\n")}\n\nAll warnings will be included in the handoff. Export anyway?`)) { toast.message("Packet export cancelled", { id: t }); return; }
+        const { zipSync, strToU8 } = await import("fflate");
+        const zip = zipSync({ "print-shop-signs.pdf": new Uint8Array(pdf.output("arraybuffer")), "print-shop-manifest.csv": strToU8(manifestCsv(packetSigns)), "sign-and-braille-handoff.md": strToU8(handoffSummary(packetSigns, packetWarnings)) });
+        const url = URL.createObjectURL(new Blob([new Uint8Array(zip).buffer], { type: "application/zip" }));
+        const a = document.createElement("a"); a.href = url; a.download = "library-production-packet.zip"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setPacketOpen(false); toast.success(`Production packet ready: ${list.length} signs`, { id: t });
+      } else { pdf?.save(name); toast.success(`Exported ${list.length} page${list.length === 1 ? "" : "s"}`, { id: t }); }
     } catch (e) { console.error(e); toast.error("PDF export failed.", { id: t }); }
     finally { host.remove(); setBusy(null); }
   };
@@ -301,7 +317,7 @@ export function Studio() {
           </div>
         </header>
         <div className="relative flex min-h-0 flex-1">
-          {open && <aside className="absolute inset-y-0 left-0 z-20 w-[min(380px,90vw)] shrink-0 border-r border-border bg-sidebar shadow-lg md:static md:shadow-none"><Sidebar unit={unit} setUnit={setUnit} exportAll={() => void exportAll()} shopPdf={guard(() => void shopPdf())} duplexPdf={guard(() => void duplexPdf())} cfg={cfg} set={set} replace={setCfg} saved={saved} setSaved={setSaved} tools={{ tilePdf: (s, o) => check(() => void tilePdf(s, o)), exportSvg: () => check(() => void exportSvg()), auditPdf: () => void auditPdf(), exportManifest, busy: !!busy }} /></aside>}
+          {open && <aside className="absolute inset-y-0 left-0 z-20 w-[min(380px,90vw)] shrink-0 border-r border-border bg-sidebar shadow-lg md:static md:shadow-none"><Sidebar unit={unit} setUnit={setUnit} exportAll={() => void exportAll()} shopPdf={guard(() => void shopPdf())} duplexPdf={guard(() => void duplexPdf())} cfg={cfg} set={set} replace={setCfg} saved={saved} setSaved={setSaved} tools={{ tilePdf: (s, o) => check(() => void tilePdf(s, o)), exportSvg: () => check(() => void exportSvg()), auditPdf: () => void auditPdf(), exportManifest, productionPacket: () => { setPacketScope(saved.length ? "saved" : "current"); setPacketOpen(true); }, busy: !!busy }} /></aside>}
           <main ref={viewRef} className="canvas-backdrop relative min-w-0 flex-1 cursor-grab select-none overflow-hidden active:cursor-grabbing"
             style={{ touchAction: "none" }}
             onPointerDown={(e) => {
@@ -399,6 +415,15 @@ export function Studio() {
         </div>
       </div>
       <div className="print-only"><SignRenderer cfg={cfg} /></div>
+      <Dialog open={packetOpen} onOpenChange={(o) => { if (!busy) setPacketOpen(o); }}>
+        <DialogContent className="no-print max-w-lg">
+          <DialogHeader><DialogTitle>Export Production Packet</DialogTitle><DialogDescription>Print-shop files and tactile fabrication handoff.</DialogDescription></DialogHeader>
+          <label className="space-y-1 text-sm">Signs<select aria-label="Production packet scope" disabled={!!busy} className="w-full rounded-md border border-input bg-background px-2 py-2" value={packetScope} onChange={(e) => setPacketScope(e.target.value as typeof packetScope)}><option value="saved" disabled={!saved.length}>All saved signs ({saved.length})</option><option value="current">Current sign</option></select></label>
+          <ul className="list-disc space-y-1 pl-5 text-sm"><li>Print-shop PDF · 0.125″ bleed and crop marks</li><li>CSV manifest · substrate, finish and mounting</li><li>Sign wording, tactile Braille handoff and preflight findings</li></ul>
+          <p className="text-xs text-muted-foreground">Printed dots are not tactile. Grade 2 is a limited preview, not full UEB translation. A qualified fabricator must verify translation and accessibility requirements.</p>
+          <DialogFooter><Button variant="outline" disabled={!!busy} onClick={() => setPacketOpen(false)}>Cancel</Button><Button disabled={!!busy || (packetScope === "saved" && !saved.length)} onClick={() => { const signs = packetScope === "saved" ? saved : [{ id: "current", name: cfg.title, savedAt: Date.now(), config: cfg }]; void pdfFrom(signs.map((s) => s.config), "print-shop-signs.pdf", true, signs); }}><Download />{busy ? "Preparing packet…" : "Download ZIP"}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!pf} onOpenChange={(o) => !o && setPf(null)}>
         <DialogContent className="no-print max-w-lg">
           <DialogHeader>

@@ -42,5 +42,8 @@ use the editor.
 - Text box size overrides live in cfg.layout[part].bw/bh (inches; width wraps, height is a minimum), applied to template and custom text alike; for custom text bw overrides element.w.
 - Open Book templates (book-*) share one SVG renderer and carry their own palette/wording in BOOK_THEMES, applied when picked; their range splits into columns on "|" so one field drives both sides.
 - Production helpers (tiling, hardware zones, style sync, manifest) live in src/lib/signage/production.ts, shelflist splitting in shelflist.ts, catalog URLs in opac.ts; the Tools tab only wires them up so the logic stays unit-tested.
+- Batch filters and bulk mutations use shared production helpers and shared controls in Tools/Saved; this keeps selected/all behavior consistent and testable without changing local persistence.
+- Growth targets use measured item capacity when supplied, otherwise display estimated reserve alongside equal-item splitting; this avoids pretending percentages alone measure physical shelf capacity.
+- Production packets reuse the existing print-shop PDF renderer and run preflight on every included sign, with all warnings and original wording in a browser-generated ZIP; this preserves export geometry and avoids implying fabrication-ready Braille.
 - Hardware overlays are preview-only (cfg.hardware); preflight flags text under them instead of auto-moving content, so layouts never shift unexpectedly.
 - Collection presets and templates carry a `group` (COLLECTION_GROUPS / TEMPLATE_GROUPS in presets.ts) so the sidebar lists them by category; template-specific defaults applied on pick (e.g. strip size) live in BOOK_THEMES.

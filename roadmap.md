@@ -8,3 +8,7 @@
 - [x] Phase 1: poster tiling, hardware overlays, library icon pack, SVG export
 - [x] Phase 2: shift helper, catalog QR builder, batch style sync, second-language title
 - [x] Phase 3: Grade 2 braille, ADA preflight hints, audit sheet, print-shop manifest
+- [x] Selective batch style sync and saved-sign bulk controls
+- [x] Growth headroom, range validation, and sample CSV datasets
+- [x] Production packet ZIP with PDF, manifest, and tactile handoff
+- [x] Update downloadable manual and verify batch workflows

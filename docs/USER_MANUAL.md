@@ -87,6 +87,11 @@ This guide is for everyone: Part 1 gets a new user from blank screen to printed 
 - **CSV import** builds a whole aisle run at once. Columns: `title, range, subranges, aisle, zone, footer`. Rows with no range are skipped.
 - **All as one PDF** puts every saved sign on its own page.
 - **Library defaults** remember your header and footer for every new sign.
+- **Load sample aisle CSV** adds six example signs with two floor tags so you can try style sync, bulk actions and the aisle audit without uploading a file. These are real local saved signs; select and delete them when finished.
+- **Select signs** with the checkbox on each saved row; **Select all** selects the whole run. The selected count appears above the list.
+- **Bulk actions** apply to selected signs or all saved signs: assign or clear a Zone / Floor, choose an arrow direction (Off removes arrows), hide or restore footers without losing wording, or update Catalog QR links. Choose **Same URL on every sign** for a shared destination, or an ILS preset for a separate search using each sign's own range. Confirm each change before it is saved.
+- **Delete selected signs** always targets checked signs and asks for confirmation. Deletion is permanent; export JSON first for a backup. Editor Undo/Redo does not undo saved-batch changes.
+- **Batch style sync** is available here and in Tools. Choose all signs, an exact Zone / Floor tag, an Aisle prefix or an existing template. Zone and aisle matching ignore case; the matching count appears before you confirm. Sync keeps each sign's title, second-language title, ranges, zone, aisle, arrow, icon (including custom uploads), dimensions and QR URL. Colors, fonts, template, template layout, header and footer styling follow the current sign. Custom elements keep their own content and placement.
 
 ### Tools tab
 - **Print on office paper (tiling)**: splits a large sign across Letter or Tabloid sheets with numbered tiles, corner marks and a dashed overlap (0.25″–1″) to glue or tape.
@@ -94,8 +99,9 @@ This guide is for everyone: Part 1 gets a new user from blank screen to printed 
 - **Vector export (SVG)**: text stays as text and scales cleanly in browsers. Some design apps open it as an embedded web page; use the PDF if yours does.
 - **Catalog QR code**: pick your catalog (BiblioCommons, Aspen, Vega, Polaris, SirsiDynix, Koha, Evergreen, WorldCat), enter its address, and the QR code links to a search for the sign's call numbers. Your choice is remembered.
 - **Shift helper**: see Part 3.
-- **Batch style sync**: applies this sign's colors, fonts, template and layout to every saved sign while keeping each one's wording, call numbers, aisle, arrow, icon, size and QR code.
+- **Batch style sync**: choose all saved signs or filter by Zone / Floor, Aisle prefix or template; see the Saved tab guide above.
 - **Audit & print shop**: a six-per-page aisle audit sheet with checkboxes, and a CSV manifest listing file names, sizes, aisles, substrate and finish.
+- **Export Production Packet**: available in Tools and Saved. Choose the current sign or all saved signs, then download a ZIP containing one print-shop PDF, a CSV manifest and a Markdown sign/tactile Braille handoff. Every included sign is checked before export. If issues are found, cancel to fix them or confirm export; all findings remain in the handoff. No account or upload is needed.
 
 ### Preflight and exporting
 - Preflight checks for clipped text, text near the trim edge, characters the font cannot show, a background photo that will not load, overlapping QR/Braille, text under hardware, size mismatches, low contrast, capital letters under 5/8″ and condensed call-number fonts.
@@ -108,15 +114,21 @@ This guide is for everyone: Part 1 gets a new user from blank screen to printed 
 ### Planning a full shift or new floor
 - Export a shelflist from your library system as CSV with a "call number" column and, if you have it, an "items" count.
 - On **Tools → Shift helper**, enter the number of panels (bays) and upload the file. The studio sorts the call numbers and splits them into evenly filled panels.
+- **Load sample shelflist CSV** loads twelve sample rows, balanced into six bays by default. It replaces only the helper's working data, not any saved signs.
+- **Target fill percentage** optionally leaves growth room: 90% fill means 10% headroom; 75% means 25%. Enter a measured **Full bay capacity (items)** to use that target when splitting. For example, capacity 40 at 75% fill targets 30 items per bay. If there are too many items, the last bay holds the remaining rows and receives an over-target warning; add bays rather than silently dropping items.
+- Without a measured capacity, ranges remain equal-item balanced and each bay shows its estimated full capacity and reserve. Uniform headroom alone cannot predict physical shelf space; item thickness varies, so measure your shelves and review the result.
 - Adjust any panel's end; the next panel's start moves to match, so no shelf is skipped.
+- Inline warnings identify ranges that overlap, backwards ranges, out-of-order bays, zero-item or missing bays, and bays above a measured target fill. Matching boundary labels are allowed by the linked editor. Counts describe the original split and do not recalculate after manual boundary edits; verify changed ranges against the shelf. Generation with warnings requires confirmation.
 - Set the **Aisle label** and click **Create signs in Saved**. Each sign is numbered (e.g. `AISLE 01`, `AISLE 02`).
 - Design one sign, then use **Batch style sync** to apply the look to the whole run.
 - Print the **aisle audit sheet**, walk the stacks with it, then export **All as one PDF** or the print-shop files.
 
 ### Working with a print shop
 - Send the **Print-shop PDF** (bleed and crop marks) plus the **manifest CSV**.
+- Or use **Export Production Packet** for all files at once. PDF pages follow Saved order; the manifest's # column is the page key. Its File column gives suggested names if the shop separates pages into individual files.
 - Name substrate and finish in the manifest; non-glare finishes are best for ADA signs.
 - For tactile Braille, send the plain wording and let the fabricator produce the tactile layer. The studio's Braille is a reference only.
+- The packet includes original titles, ranges, sub-ranges, footer and custom text, dimensions, mounting choices and QR URLs. Grade 2 is a limited common-contraction approximation, not a complete UEB translator. Fabricators must independently translate wording and confirm tactile dot geometry, language, raised characters, placement and local accessibility requirements; the packet is not a compliance certificate.
 - Ask for a printed proof before a large run.
 
 ### Consistency across a system

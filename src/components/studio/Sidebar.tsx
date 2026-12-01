@@ -1,4 +1,8 @@
 import { ToolsPanel } from "./ToolsPanel";
+import { BatchStyleSync } from "./BatchStyleSync";
+import { BulkActions } from "./BulkActions";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SAMPLE_AISLES } from "@/lib/signage/samples";
 import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, ArrowLeftRight, Ban, Copy, Download, Trash2, Upload, RotateCcw, ImagePlus } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,7 +32,7 @@ import { Field, RangeField, Seg, ColorField } from "./Field";
 import { TextStyleControls, CUSTOM_FONT_BASE } from "./TextStyle";
 import { ELEMENT_LABELS, TEXT_FIELDS, type TextPart } from "@/lib/signage/layout";
 
-export interface Tools { tilePdf: (sheet: "letter" | "tabloid", overlap: number) => void; exportSvg: () => void; auditPdf: () => void; exportManifest: () => void; busy: boolean }
+export interface Tools { tilePdf: (sheet: "letter" | "tabloid", overlap: number) => void; exportSvg: () => void; auditPdf: () => void; exportManifest: () => void; productionPacket: () => void; busy: boolean }
 interface Props { tools: Tools; shopPdf: () => void; duplexPdf: () => void; unit: Unit; setUnit: (u: Unit) => void; exportAll: () => void; cfg: SignConfig; set: (p: Partial<SignConfig>) => void; replace: (c: SignConfig | ((c: SignConfig) => SignConfig)) => void; saved: SavedSign[]; setSaved: (s: SavedSign[]) => void }
 
 const ARROW_OPTS: { v: Arrow; l: React.ReactNode }[] = [
@@ -51,7 +55,7 @@ export function Sidebar({ tools, cfg, set, replace, saved, setSaved, unit, setUn
         <TabsContent value="content" className="space-y-5 pt-3"><ContentTab cfg={cfg} set={set} replace={replace} /></TabsContent>
         <TabsContent value="style" className="space-y-5 pt-3"><StyleTab cfg={cfg} set={set} /></TabsContent>
         <TabsContent value="size" className="space-y-5 pt-3"><SizeTab cfg={cfg} set={set} unit={unit} setUnit={setUnit} shopPdf={shopPdf} duplexPdf={duplexPdf} /></TabsContent>
-        <TabsContent value="saved" className="space-y-5 pt-3"><SavedTab cfg={cfg} replace={replace} saved={saved} setSaved={setSaved} exportAll={exportAll} /></TabsContent>
+        <TabsContent value="saved" className="space-y-5 pt-3"><SavedTab cfg={cfg} replace={replace} saved={saved} setSaved={setSaved} exportAll={exportAll} tools={tools} /></TabsContent>
         <TabsContent value="tools" className="space-y-5 pt-3"><ToolsPanel cfg={cfg} set={set} saved={saved} setSaved={setSaved} tools={tools} /></TabsContent>
       </div>
     </Tabs>
@@ -248,8 +252,10 @@ function SizeTab({ cfg, set, unit, setUnit, shopPdf, duplexPdf }: Pick<Props, "c
   </>);
 }
 
-function SavedTab({ cfg, replace, saved, setSaved, exportAll }: Pick<Props, "cfg" | "replace" | "saved" | "setSaved" | "exportAll">) {
+function SavedTab({ cfg, replace, saved, setSaved, exportAll, tools }: Pick<Props, "cfg" | "replace" | "saved" | "setSaved" | "exportAll" | "tools">) {
   const [name, setName] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const activeSelected = new Set(saved.filter((s) => selected.has(s.id)).map((s) => s.id));
   const importRef = useRef<HTMLInputElement>(null);
   const csvRef = useRef<HTMLInputElement>(null);
   const importCsv = async (f?: File) => {
@@ -284,16 +290,22 @@ function SavedTab({ cfg, replace, saved, setSaved, exportAll }: Pick<Props, "cfg
       <Button variant="outline" size="sm" onClick={exportAll} disabled={!saved.length}><FileStack /> All as one PDF</Button>
       <input ref={csvRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { void importCsv(e.target.files?.[0]); e.target.value = ""; }} />
     </div>
+    <Button variant="outline" size="sm" className="w-full" onClick={() => { const { signs } = signsFromCsv(SAMPLE_AISLES, cfg); setSaved([...saved, ...signs]); toast.success(`Added ${signs.length} sample aisle signs`); }}><Upload /> Load sample aisle CSV</Button>
+    <BatchStyleSync cfg={cfg} saved={saved} setSaved={setSaved} />
+    {saved.length > 0 && <BulkActions saved={saved} selected={activeSelected} setSaved={setSaved} clearSelection={() => setSelected(new Set())} />}
+    <Button variant="outline" size="sm" className="w-full" onClick={tools.productionPacket} disabled={tools.busy}><Download /> Export Production Packet</Button>
     <BranchPanel cfg={cfg} replace={replace} />
     <p className="flex gap-1.5 rounded-md bg-muted p-2 text-xs text-muted-foreground"><ShieldCheck className="size-3.5 shrink-0" />Private by design: saved signs stay in this browser unless you share them with your library. No patron data is collected.</p>
     <p className="text-xs text-muted-foreground">CSV columns: title, range, sub-ranges (separate lines with |), aisle, zone, footer. Each row becomes a sign using the current design.</p>
     <Field label={`Saved signs (${saved.length})`}>
+      {saved.length > 0 && <label className="flex items-center gap-2 text-xs"><Checkbox aria-label="Select all saved signs" checked={activeSelected.size === saved.length ? true : activeSelected.size ? "indeterminate" : false} onCheckedChange={(checked) => setSelected(checked ? new Set(saved.map((s) => s.id)) : new Set())} />Select all · {activeSelected.size} selected</label>}
       {saved.length === 0 ? <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No saved signs yet. Save one to build a whole aisle run.</p> : (
         <ul className="space-y-1.5">
           {saved.map((s) => (
             <li key={s.id} className="flex items-center gap-2 rounded-md border border-border bg-card p-2">
+              <Checkbox aria-label={`Select ${s.name}`} checked={activeSelected.has(s.id)} onCheckedChange={(checked) => setSelected((old) => { const next = new Set(old); if (checked) next.add(s.id); else next.delete(s.id); return next; })} />
               <span className="flex shrink-0 overflow-hidden rounded-sm"><span className="h-8 w-2" style={{ background: s.config.palette.primary }} /><span className="h-8 w-1" style={{ background: s.config.palette.accent }} /></span>
-              <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{s.name}</div><div className="text-[11px] text-muted-foreground">{s.config.width}" × {s.config.height}" · {TEMPLATES.find((t) => t.id === s.config.template)?.name}</div></div>
+              <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{s.name}</div><div className="text-[11px] text-muted-foreground">{s.config.width}" × {s.config.height}" · {TEMPLATES.find((t) => t.id === s.config.template)?.name}</div><div className="truncate text-[11px] text-muted-foreground">{s.config.zone || "No zone"} · {s.config.aisle}</div></div>
               <Button size="sm" variant="secondary" onClick={() => { replace(s.config); toast(`Loaded "${s.name}"`); }}>Load</Button>
               <Button size="icon" variant="ghost" aria-label="Duplicate" onClick={() => setSaved([{ ...s, id: `s-${Date.now()}`, name: `${s.name} (copy)`, savedAt: Date.now() }, ...saved])}><Copy /></Button>
               <Button size="icon" variant="ghost" aria-label="Delete" onClick={() => setSaved(saved.filter((x) => x.id !== s.id))}><Trash2 /></Button>
