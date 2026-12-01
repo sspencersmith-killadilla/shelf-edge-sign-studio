@@ -1,10 +1,12 @@
-export type TemplateId = "civic" | "editorial" | "wayfinding" | "playful" | "overlay" | "blank" | "book-adult" | "book-teens" | "book-kids" | "book-media" | "book-special";
+export type TemplateId = "civic" | "editorial" | "wayfinding" | "playful" | "overlay" | "blank" | "book-adult" | "book-teens" | "book-kids" | "book-media" | "book-special" | "minimal" | "ada" | "bilingual" | "heritage" | "ribbon" | "strip";
 export type Arrow = "none" | "left" | "right" | "up" | "down" | "both";
 export type Align = "left" | "center" | "right";
 export type Frame = "none" | "thin" | "thick" | "double";
 export type ImageFit = "cover" | "contain" | "tile";
 export type Focal = "center" | "top" | "bottom" | "left" | "right";
-export type CollectionId = "adult-fiction" | "adult-nonfiction" | "young-adult" | "mid-grade" | "kids" | "genealogy" | "holds" | "lc-academic" | "lc-history";
+export type CollectionId = "adult-fiction" | "adult-nonfiction" | "young-adult" | "mid-grade" | "kids" | "genealogy" | "holds" | "lc-academic" | "lc-history"
+  | "dvd" | "tv" | "audiobooks" | "games" | "mystery" | "scifi" | "romance" | "graphic" | "large-print"
+  | "board" | "early-readers" | "j-nonfiction" | "parenting" | "things" | "spanish" | "periodicals" | "new" | "biography" | "cooking";
 
 export interface Palette { primary: string; accent: string; text: string; background: string }
 

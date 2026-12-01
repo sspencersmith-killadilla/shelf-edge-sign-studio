@@ -86,3 +86,9 @@ Choose **Blank Page** on the Style tab, or click **Start with a blank page** in 
 - **Audit & print shop:** an aisle audit sheet (6 thumbnails per page with checkboxes) and a CSV manifest with file names, sizes, aisles, substrate and finish.
 
 **Second-language title** (Content tab) adds a smaller italic line under the title. **Braille** can now show Grade 2 (contracted) as well as Grade 1; it is a reference for your sign fabricator. The print check also adds ADA hints: capital letters under 5/8", condensed call-number fonts, and low contrast.
+
+## Collection presets & template groups
+
+Presets are grouped into **Adult & Fiction**, **Youth & School**, **Media & AV**, **Dewey, LC & BISAC** and **Community & Services** (28 in total, including DVDs, Audiobooks, Video Games, Mystery, Sci‑Fi & Fantasy, Romance, Graphic Novels, Large Print, Board Books, Early Readers, Kids Nonfiction, Parenting, Library of Things, En Español, Periodicals, New & Noteworthy, Biography and Cooking).
+
+Templates are grouped by style. New styles: **Architectural Minimalist**, **High-Contrast ADA** (with a reserved braille zone), **Aisle Ribbon Navigator**, **Shelf-Edge Strip** (switches the sign to 11″ × 3″), **Bilingual Symmetrical** (title and second-language title side by side) and **Heritage Carnegie**.

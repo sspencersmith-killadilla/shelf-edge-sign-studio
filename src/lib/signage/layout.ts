@@ -10,6 +10,8 @@ export const ELEMENT_LABELS: Record<string, string> = {
   "side-bar": "Wayfinding color bar", "wayfinding-rule": "Wayfinding divider",
   "circle": "Large circle", "square": "Rounded square", "dot": "Small circle", "icon-badge": "Icon badge", "range-badge": "Call-number badge",
   "book-top": "Top swoosh", "book-wings": "Book page curves", "book-band": "Bottom book band", "book-divider": "Center divider",
+  "swiss-rule": "Hairline rule", "swiss-block": "Grid block", "ada-badge": "Aisle badge", "braille-zone": "Braille zone", "lang-divider": "Language divider", "lang-card": "Language cards",
+  "filigree": "Corner filigree", "heritage-rule": "Ornamental rule", "ribbon": "Edge ribbon", "strip-band": "Strip color band",
   "scrim": "Image shade", "glass-card": "Glass card", "card-accent": "Card accent line",
 };
 /** Template text parts mapped to the sign field that holds their wording. */
@@ -26,6 +28,8 @@ const TEMPLATE_PARTS: Record<string, string[]> = {
   wayfinding: ["side-bar", "wayfinding-rule"],
   playful: ["circle", "square", "dot", "icon-badge", "range-badge"],
   overlay: ["scrim", "glass-card", "card-accent"],
+  minimal: ["swiss-rule", "swiss-block"], ada: ["ada-badge", "braille-zone"], bilingual: ["lang-card", "lang-divider"],
+  heritage: ["filigree", "heritage-rule"], ribbon: ["ribbon"], strip: ["strip-band"],
 };
 export function partsForTemplate(template: string) { if (template === "blank") return ["frame", "qr", "braille"]; if (template.startsWith("book-")) return ["title", "range", "book-top", "book-wings", "book-band", "book-divider", "frame", "qr", "braille"]; return [...COMMON_PARTS, ...(TEMPLATE_PARTS[template] ?? [])]; }
 

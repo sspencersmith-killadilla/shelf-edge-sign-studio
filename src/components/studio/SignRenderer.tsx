@@ -226,6 +226,130 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
       );
       break;
     }
+    case "minimal":
+      content = (
+        <div style={{ position: "absolute", inset: 0, zIndex: 3, padding: pad, boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
+          {D("swiss-block", { left: 0, top: 0, width: W * 0.08, height: H * 0.32, background: p.primary, zIndex: 0 })}
+          <div style={{ position: "relative", zIndex: 3, marginLeft: W * 0.06, display: "flex", flexDirection: "column", gap: u * 3, height: "100%" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: u * 2 }}>{header}{iconEl(titleSize * 0.6, p.primary)}</div>
+            {Part("swiss-rule", { width: "100%", height: Math.max(1, u * 0.15), background: p.text, opacity: 0.6, flexShrink: 0 })}
+            <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: u * 3, alignItems: items, textAlign: ta }}>
+              <div style={{ color: p.primary }}>{titleEl}</div>
+              {rangeEl}
+              {subEl}
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `${Math.max(1, u * 0.15)}px solid ${hexA(p.text, 0.5)}`, paddingTop: u * 2 }}>
+              {aisleEl && T({ fontFamily: head, fontWeight: 700, fontSize: bodySize, letterSpacing: "0.2em", color: p.accent }, aisleEl, "aisle")}
+              {arrowEl(rangeSize * 0.6, p.text)}
+            </div>
+            <div style={col(u)}>{zoneEl}{footerEl}</div>
+          </div>
+        </div>
+      );
+      break;
+    case "ada":
+      content = (
+        <div style={{ position: "absolute", inset: 0, zIndex: 3, background: p.primary, color: "#FFFFFF", padding: pad, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: u * 3, textAlign: "center" }}>
+          {header}
+          <div style={{ position: "relative", padding: `${u * 3}px ${u * 7}px`, borderRadius: u * 3 }}>
+            {D("ada-badge", { inset: 0, background: p.accent, borderRadius: u * 3, zIndex: 0 })}
+            {aisleEl && T({ fontFamily: head, fontWeight: 900, fontSize: rangeSize * 0.9, lineHeight: 1, color: p.primary, textTransform: "uppercase" }, aisleEl, "aisle")}
+          </div>
+          {iconEl(titleSize * 0.9, p.accent)}
+          {T({ fontFamily: head, fontWeight: 800, fontSize: titleSize, lineHeight: 1.05, textAlign: "center", textTransform: "uppercase" }, cfg.title, "title")}
+          {cfg.titleAlt && T({ fontFamily: head, fontWeight: 600, fontSize: titleSize * 0.55, textAlign: "center" }, cfg.titleAlt, "title2")}
+          <div style={{ color: p.accent }}>{T({ fontFamily: head, fontWeight: 900, fontSize: rangeSize, lineHeight: 1, textAlign: "center" }, cfg.range, "range")}</div>
+          {subEl}
+          {arrowEl(rangeSize * 1.2, "#FFFFFF")}
+          <div style={{ marginTop: "auto", width: "100%", ...col(u * 2), alignItems: "center" }}>
+            {zoneEl}{footerEl}
+            {Part("braille-zone", { width: "60%", height: H * 0.08, border: `${u * 0.4}px dashed ${hexA("#FFFFFF", 0.6)}`, borderRadius: u * 2, flexShrink: 0 })}
+          </div>
+        </div>
+      );
+      break;
+    case "bilingual":
+      content = (
+        <div style={{ position: "absolute", inset: 0, zIndex: 3, padding: pad, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: u * 4, textAlign: "center" }}>
+          {header && <div style={{ color: p.primary }}>{header}</div>}
+          {iconEl(titleSize * 0.7, p.primary)}
+          <div style={{ position: "relative", display: "flex", width: "100%", alignItems: "stretch" }}>
+            {D("lang-card", { inset: 0, background: hexA(p.primary, 0.08), border: `${u * 0.5}px solid ${p.primary}`, borderRadius: u * 2, zIndex: 0 })}
+            <div style={{ flex: 1, padding: u * 4, display: "flex", alignItems: "center", justifyContent: "center", color: p.primary, position: "relative", zIndex: 4 }}>{T({ fontFamily: head, fontWeight: 800, fontSize: titleSize * 0.7, lineHeight: 1.05, textAlign: "center" }, cfg.title, "title")}</div>
+            {Part("lang-divider", { width: u * 0.8, alignSelf: "stretch", margin: `${u * 3}px 0`, background: p.accent, flexShrink: 0 })}
+            <div style={{ flex: 1, padding: u * 4, display: "flex", alignItems: "center", justifyContent: "center", color: p.primary, position: "relative", zIndex: 4 }}>{T({ fontFamily: head, fontWeight: 800, fontSize: titleSize * 0.7, lineHeight: 1.05, textAlign: "center" }, cfg.titleAlt || "SEGUNDO IDIOMA", "title2")}</div>
+          </div>
+          {rangeEl}
+          {subEl}
+          <div style={{ display: "flex", gap: u * 4, alignItems: "center" }}>
+            {aisleEl && T({ fontFamily: head, fontWeight: 700, fontSize: bodySize, letterSpacing: "0.2em", color: p.primary }, aisleEl, "aisle")}
+            {arrowEl(rangeSize * 0.6, p.accent)}
+          </div>
+          <div style={{ marginTop: "auto", ...col(u), alignItems: "center" }}>{zoneEl}{footerEl}</div>
+        </div>
+      );
+      break;
+    case "heritage": {
+      const c = u * 10, bw = u * 0.8;
+      const corner = (pos: CSSProperties) => ({ width: c, height: c, borderColor: p.accent, borderStyle: "solid", borderWidth: 0, ...pos });
+      content = (
+        <div style={{ position: "absolute", inset: 0, zIndex: 3 }}>
+          {!isHidden("filigree") && <div data-part="filigree" style={{ position: "absolute", inset: u * 3, zIndex: 0, border: `${u * 0.25}px solid ${hexA(p.primary, 0.5)}`, ...tx("filigree") }}>
+            <div style={{ position: "absolute", top: -bw, left: -bw, ...corner({ borderTopWidth: bw, borderLeftWidth: bw, borderTopLeftRadius: c }) }} />
+            <div style={{ position: "absolute", top: -bw, right: -bw, ...corner({ borderTopWidth: bw, borderRightWidth: bw, borderTopRightRadius: c }) }} />
+            <div style={{ position: "absolute", bottom: -bw, left: -bw, ...corner({ borderBottomWidth: bw, borderLeftWidth: bw, borderBottomLeftRadius: c }) }} />
+            <div style={{ position: "absolute", bottom: -bw, right: -bw, ...corner({ borderBottomWidth: bw, borderRightWidth: bw, borderBottomRightRadius: c }) }} />
+          </div>}
+          <div style={{ position: "absolute", inset: u * 6, padding: pad, boxSizing: "border-box", ...col(u * 3.5), justifyContent: "center", fontVariant: "small-caps", zIndex: 3 }}>
+            {header && <div style={{ color: p.primary }}>{header}</div>}
+            {iconEl(titleSize * 0.7, p.accent)}
+            <div style={{ color: p.primary }}>{titleEl}</div>
+            {Part("heritage-rule", { width: u * 36, height: u * 1.4, borderTop: `${u * 0.3}px solid ${p.accent}`, borderBottom: `${u * 0.3}px solid ${p.accent}`, flexShrink: 0 })}
+            {rangeEl}
+            {subEl}
+            {aisleEl && T({ fontFamily: head, fontSize: bodySize, letterSpacing: "0.25em", color: p.primary }, aisleEl, "aisle")}
+            {arrowEl(rangeSize * 0.6, p.primary)}
+            <div style={{ marginTop: "auto", ...col(u) }}>{zoneEl}{footerEl}</div>
+          </div>
+        </div>
+      );
+      break;
+    }
+    case "ribbon": {
+      const rb = Math.max(W * 0.14, u * 12);
+      content = (
+        <div style={{ position: "absolute", inset: 0, zIndex: 3, display: "flex" }}>
+          {D("ribbon", { left: 0, top: 0, bottom: 0, width: rb, background: `linear-gradient(${p.primary}, ${p.primary} 75%, ${p.accent} 75%)`, zIndex: 0 })}
+          <div style={{ position: "relative", zIndex: 3, width: rb, display: "flex", alignItems: "center", justifyContent: "center", color: p.background }}>
+            {aisleEl && T({ fontFamily: head, fontWeight: 800, fontSize: rb * 0.45, letterSpacing: "0.1em", writingMode: "vertical-rl", transform: "rotate(180deg)", whiteSpace: "nowrap" }, aisleEl, "aisle")}
+          </div>
+          <div style={{ flex: 1, padding: pad, ...col(u * 4), justifyContent: "space-between" }}>
+            <div style={col(u * 2)}>{header}{iconEl(titleSize * 0.8, p.accent)}</div>
+            <div style={col(u * 4)}><div style={{ color: p.primary }}>{titleEl}</div>{rangeEl}{subEl}{arrowEl(rangeSize * 0.8, p.accent)}</div>
+            <div style={col(u)}>{zoneEl}{footerEl}</div>
+          </div>
+        </div>
+      );
+      break;
+    }
+    case "strip": {
+      const sH = H, f = sH / 100;
+      content = (
+        <div style={{ position: "absolute", inset: 0, zIndex: 3, display: "flex", alignItems: "stretch" }}>
+          <div style={{ position: "relative", display: "flex", alignItems: "center", gap: f * 6, padding: `0 ${f * 8}px`, color: p.background }}>
+            {D("strip-band", { inset: 0, background: p.primary, zIndex: 0 })}
+            {iconEl(f * 40, p.accent)}
+            {aisleEl && T({ fontFamily: head, fontWeight: 800, fontSize: f * 22, lineHeight: 1, whiteSpace: "nowrap" }, aisleEl, "aisle")}
+          </div>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: `0 ${f * 8}px`, gap: f * 3, minWidth: 0 }}>
+            <div style={{ color: p.primary }}>{T({ fontFamily: head, fontWeight: 800, fontSize: f * 20 * cfg.titleScale, lineHeight: 1 }, cfg.title, "title")}</div>
+            {T({ fontFamily: body, fontWeight: 800, fontSize: f * 30 * cfg.rangeScale, lineHeight: 1 }, cfg.range, "range")}
+          </div>
+          <div style={{ display: "flex", alignItems: "center", padding: `0 ${f * 8}px`, background: p.accent }}>{arrowEl(f * 50, p.primary)}</div>
+        </div>
+      );
+      break;
+    }
     case "blank":
       content = null;
       break;

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import type { SavedSign, SignConfig, Arrow } from "@/lib/signage/types";
-import { BOOK_THEMES, COLLECTIONS, TEMPLATES, applyCollection, getCollection } from "@/lib/signage/presets";
+import { BOOK_THEMES, COLLECTIONS, COLLECTION_GROUPS, TEMPLATES, TEMPLATE_GROUPS, applyCollection, getCollection } from "@/lib/signage/presets";
 import { FONTS, fontStack } from "@/lib/signage/fonts";
 import { SIZE_PRESETS, clampInches, swapOrientation } from "@/lib/signage/size";
 import { parseImport, persistBrand } from "@/lib/signage/storage";
@@ -71,14 +71,16 @@ function ContentTab({ cfg, set, replace }: Pick<Props, "cfg" | "set" | "replace"
   };
   return (<>
     <Field label="Collection preset">
+      <div className="space-y-2">{COLLECTION_GROUPS.map((g) => <div key={g} className="space-y-1"><div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{g}</div>
       <div className="grid grid-cols-2 gap-1.5">
-        {COLLECTIONS.map((c) => (
+        {COLLECTIONS.filter((c) => c.group === g).map((c) => (
           <button key={c.id} onClick={() => replace(applyCollection(cfg, c.id))} className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-left text-xs font-medium transition hover:border-primary ${cfg.collection === c.id ? "border-primary bg-accent" : "border-border bg-card"}`}>
             <span className="flex shrink-0 overflow-hidden rounded-sm"><span className="size-3" style={{ background: c.palette.primary }} /><span className="size-3" style={{ background: c.palette.accent }} /></span>
             {c.name}
           </button>
         ))}
       </div>
+      </div>)}</div>
     </Field>
     <WordingPanel cfg={cfg} set={set} />
     <Field label="Library header" toggle={cfg.showHeader} onToggle={(v) => set({ showHeader: v })}><Textarea rows={2} value={cfg.header} onChange={(e) => set({ header: e.target.value })} />
@@ -158,8 +160,9 @@ function StyleTab({ cfg, set }: Pick<Props, "cfg" | "set">) {
   );
   return (<>
     <Field label="Template">
+      <div className="space-y-3">{TEMPLATE_GROUPS.map((g) => <div key={g} className="space-y-1"><div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{g}</div>
       <div className="grid grid-cols-2 gap-2">
-        {TEMPLATES.map((t) => (
+        {TEMPLATES.filter((t) => t.group === g).map((t) => (
           <button key={t.id} onClick={() => set({ template: t.id, ...(BOOK_THEMES[t.id] ?? {}) })} className={`overflow-hidden rounded-md border text-left transition hover:border-primary ${cfg.template === t.id ? "border-primary ring-2 ring-ring" : "border-border"}`}>
             <div className="flex h-24 items-start justify-center overflow-hidden bg-muted pt-1.5">
               <div style={{ transform: `scale(${80 / (18 * 96)})`, transformOrigin: "top center", width: 12 * 96, height: 18 * 96, flexShrink: 0 }}>
@@ -170,6 +173,7 @@ function StyleTab({ cfg, set }: Pick<Props, "cfg" | "set">) {
           </button>
         ))}
       </div>
+      </div>)}</div>
     </Field>
     <Field label="Colors">
       <div className="grid grid-cols-2 gap-1.5">

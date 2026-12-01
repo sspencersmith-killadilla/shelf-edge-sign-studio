@@ -44,3 +44,4 @@ use the editor.
 - Open Book templates (book-*) share one SVG renderer and carry their own palette/wording in BOOK_THEMES, applied when picked; their range splits into columns on "|" so one field drives both sides.
 - Production helpers (tiling, hardware zones, style sync, manifest) live in src/lib/signage/production.ts, shelflist splitting in shelflist.ts, catalog URLs in opac.ts; the Tools tab only wires them up so the logic stays unit-tested.
 - Hardware overlays are preview-only (cfg.hardware); preflight flags text under them instead of auto-moving content, so layouts never shift unexpectedly.
+- Collection presets and templates carry a `group` (COLLECTION_GROUPS / TEMPLATE_GROUPS in presets.ts) so the sidebar lists them by category; template-specific defaults applied on pick (e.g. strip size) live in BOOK_THEMES.
