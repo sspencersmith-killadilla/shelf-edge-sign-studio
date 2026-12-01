@@ -39,23 +39,19 @@
 - Sign in from the Saved tab to create a library workspace or join one with an invite code.
 - Shared signs are visible only to members of that library. Local signs remain on your computer either way.
 
-## 7. AI wording helper (optional, signed-in)
-- Enter the collection name, call-number range and intended readers (e.g. "teens", "genealogy researchers").
-- The helper suggests a title, range wording, topic lines, footer and a size hierarchy, with a short reason. Review and press **Apply** to use it.
-
-## 8. Preflight and printing
+## 7. Preflight and printing
 - Before every export, **Preflight** checks for clipped text, text too close to the trim edge, characters the chosen font can't show, a background photo that won't load, overlapping QR/Braille, and size mismatches.
 - **Export PNG** saves a 300 DPI image. **Export PDF** saves an exact-size PDF. **Print** sends just the sign to your printer — set scale to 100% / "Actual size".
 - **Print-shop PDF** adds 0.125" bleed and crop marks. **Two-sided PDF** creates a back side with arrows mirrored.
 - Colors are designed on screen (RGB). Ask your print shop for a proof if exact brand colors matter.
 
-## 9. Tips for good signs
+## 8. Tips for good signs
 - One idea per sign: section name plus call-number range.
 - Hang end panels so the range is near eye level, and use high-contrast colors.
 - Keep the same template and colors across a floor so visitors learn the pattern.
 - Braille shown here is a visual reference; order tactile signs from an ADA sign vendor.
 
-## 10. Privacy
+## 9. Privacy
 - No patron data is collected. Signs stay in your browser unless you choose to share them with your library.
 
 ## Moving, rotating, removing and curving elements

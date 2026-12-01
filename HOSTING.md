@@ -3,7 +3,7 @@
 The studio is free software under the MIT License. You can run it on a staff laptop, a library intranet server, or your own cloud account.
 
 ## What works without any online service
-Designing, saving signs in the browser, CSV/JSON import and export, PNG/PDF export, printing and preflight all run in the web browser. Branch sharing and the AI wording helper need an online backend; without one they simply show as unavailable.
+Designing, saving signs in the browser, CSV/JSON import and export, PNG/PDF export, printing and preflight all run in the web browser. Branch sharing needs an online backend; without one it simply shows as unavailable.
 
 ## Option 1 — Run on one computer
 Requirements: [Node.js 22+](https://nodejs.org) (or [Bun](https://bun.sh)) and Git.
@@ -42,14 +42,14 @@ signs.yourlibrary.org {
 ```
 Nginx: `location / { proxy_pass http://127.0.0.1:8080; }`.
 
-## Optional: branch sharing and AI wording
+## Optional: branch sharing
 These features need a Supabase-compatible backend. Create a `.env` file with:
 ```
 VITE_SUPABASE_URL=...
 VITE_SUPABASE_PUBLISHABLE_KEY=...
 VITE_SUPABASE_PROJECT_ID=...
 ```
-Apply the SQL migrations in `supabase/migrations` to your project. The AI helper also needs an AI gateway key set as a server secret (`LOVABLE_API_KEY`). Leave these out to run fully offline-friendly.
+Apply the SQL migrations in `supabase/migrations` to your project. Leave these out to run fully offline-friendly.
 
 ## Updating
 `git pull`, then `npm install && npm run build` and restart (or rebuild the Docker image). Saved signs live in each browser, so updates do not erase them — still, export JSON backups regularly.

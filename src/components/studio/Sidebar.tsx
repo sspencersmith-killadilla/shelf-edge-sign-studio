@@ -24,7 +24,6 @@ import { CSS_PX_PER_IN } from "@/lib/signage/size";
 import { SignRenderer } from "./SignRenderer";
 import { IconPicker } from "./IconPicker";
 import { BranchPanel } from "./BranchPanel";
-import { WordingPanel } from "./WordingPanel";
 import { Field, RangeField, Seg, ColorField } from "./Field";
 import { TextStyleControls, CUSTOM_FONT_BASE } from "./TextStyle";
 import { ELEMENT_LABELS, TEXT_FIELDS, type TextPart } from "@/lib/signage/layout";
@@ -82,7 +81,6 @@ function ContentTab({ cfg, set, replace }: Pick<Props, "cfg" | "set" | "replace"
       </div>
       </div>)}</div>
     </Field>
-    <WordingPanel cfg={cfg} set={set} />
     <Field label="Library header" toggle={cfg.showHeader} onToggle={(v) => set({ showHeader: v })}><Textarea rows={2} value={cfg.header} onChange={(e) => set({ header: e.target.value })} />
       <button className="text-xs font-medium text-primary hover:underline" onClick={() => { persistBrand({ header: cfg.header, footer: cfg.footer }); toast.success("Saved as your library's default name and footer"); }}>Make this my library's default</button></Field>
     <Field label="Section title"><Textarea rows={2} value={cfg.title} onChange={(e) => set({ title: e.target.value })} /></Field>

@@ -9,7 +9,7 @@ Free, print-ready shelf end-panel sign designer for public libraries anywhere. P
 - US and A-series sizes, custom sizes, inches or centimeters
 - Saved signs, CSV batch runs, JSON backup, multi-page and two-sided PDFs
 - Preflight checks, contrast and viewing-distance warnings, QR codes and Braille reference
-- Optional branch sharing and AI wording helper (signed-in)
+- Optional branch sharing (signed-in)
 - Editor in English, Spanish and French
 
 ## Documentation
