@@ -8,6 +8,7 @@ import qrcode from "qrcode-generator";
 import { toBraille, toBraille2 } from "@/lib/signage/print";
 import { CSS_PX_PER_IN } from "@/lib/signage/size";
 import { arcGeometry } from "@/lib/signage/layout";
+import { bookRangeColumns } from "@/lib/signage/presets";
 
 export { ICON_MAP } from "@/lib/signage/icons";
 const ARROWS: Record<string, LucideIcon> = { left: ArrowLeft, right: ArrowRight, up: ArrowUp, down: ArrowDown, both: ArrowLeftRight };
@@ -199,8 +200,8 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
         <div data-part={n} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 0, ...tx(n) }}>
           <svg width={W} height={H} viewBox="0 0 1544 2000" preserveAspectRatio="none" style={{ display: "block" }}>{paths}</svg>
         </div>);
-      const cols = cfg.range ? cfg.range.split("|").map((c) => c.trim()) : [];
-      const label = (cfg.title || "").split("\n")[0];
+      const cols = bookRangeColumns(cfg.range);
+      const label = cfg.title;
       const colW = cols.length > 1 ? W * 0.42 : W * 0.8;
       const big = Math.min(rangeSize * 1.25, colW / Math.max(3, ...cols.map((c) => c.length * 0.62)));
       content = (
@@ -212,15 +213,15 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
           </g>)}
           {svgPart("book-wings", <path style={{ pointerEvents: "auto" }} d="M25 1380 Q450 1340 770 1615 Q1090 1340 1518 1380 V1447 Q1100 1400 770 1615 Q440 1400 25 1447 Z" fill={p.accent} />)}
           {svgPart("book-band", <path style={{ pointerEvents: "auto" }} d="M25 1493 Q450 1430 770 1625 Q1090 1430 1518 1493 V1952 H25 Z" fill={p.primary} />)}
-          {cols.length > 1 && D("book-divider", { left: W / 2 - u * 0.8, width: u * 1.6, top: H * 0.278, height: H * 0.4, background: "#1B3460", zIndex: 1 })}
-          {cols.length > 0 && !isHidden("range") && <div data-part="range" data-txt="range" style={{ position: "absolute", left: 0, right: 0, top: H * 0.3, height: H * 0.36, display: "flex", justifyContent: "space-around", alignItems: "center", zIndex: 4, color: p.text, ...tx("range"), ...ov("range") }}>
+          {cols.length > 1 && D("book-divider", { left: W / 2 - u * 0.8, width: u * 1.6, top: H * 0.278, height: H * 0.4, background: p.primary, zIndex: 1 })}
+          {cols.length > 0 && !isHidden("range") && <div data-part="range" data-txt="range" style={{ position: "absolute", left: 0, right: 0, top: H * 0.3, height: H * 0.36, display: "flex", justifyContent: "space-around", alignItems: "center", zIndex: 4, color: p.text, ...tx("range"), ...ov("range"), ...bx("range") }}>
             {cols.map((c, i) => <div key={i} style={{ width: colW, textAlign: "center", fontFamily: head, fontWeight: 800, lineHeight: 1 }}>
-              <div style={{ fontSize: big * 0.42, marginBottom: big * 0.3, letterSpacing: "0.02em" }}>{label}</div>
-              <div style={{ fontSize: big, whiteSpace: "nowrap" }}>{c}</div>
+              {!isHidden("title") && <div style={{ fontSize: big * 0.42, marginBottom: big * 0.3, whiteSpace: "pre-wrap", overflowWrap: "break-word", ...ov("title") }}>{label}</div>}
+              <div style={{ fontSize: big, whiteSpace: "pre-wrap", overflowWrap: "break-word" }}>{c}</div>
             </div>)}
           </div>}
           <div style={{ position: "absolute", left: 0, right: 0, top: H * 0.8, height: H * 0.15, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 4 }}>
-            {T({ fontFamily: head, fontWeight: 800, fontSize: titleSize * 1.15, color: "#FFFFFF", textAlign: "center", lineHeight: 1 }, cfg.title, "title")}
+            {T({ fontFamily: head, fontWeight: 800, fontSize: titleSize * 1.15, color: p.background, textAlign: "center", lineHeight: 1 }, cfg.title, "title")}
           </div>
         </div>
       );
@@ -333,19 +334,21 @@ export const SignRenderer = forwardRef<HTMLDivElement, { cfg: SignConfig }>(func
       break;
     }
     case "strip": {
-      const sH = H, f = sH / 100;
+      const f = Math.min(W, H) / 100;
+      const centerWidth = W * 0.59 - f * 8;
+      const fitText = (text: string, desired: number) => Math.min(desired, centerWidth / Math.max(1, ...text.split("\n").map((line) => line.length * 0.65)));
       content = (
         <div style={{ position: "absolute", inset: 0, zIndex: 3, display: "flex", alignItems: "stretch" }}>
-          <div style={{ position: "relative", display: "flex", alignItems: "center", gap: f * 6, padding: `0 ${f * 8}px`, color: p.background }}>
+          <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", gap: f * 3, padding: `0 ${f * 4}px`, width: W * 0.28, flexShrink: 0, boxSizing: "border-box", color: p.background }}>
             {D("strip-band", { inset: 0, background: p.primary, zIndex: 0 })}
-            {iconEl(f * 40, p.accent)}
-            {aisleEl && T({ fontFamily: head, fontWeight: 800, fontSize: f * 22, lineHeight: 1, whiteSpace: "nowrap" }, aisleEl, "aisle")}
+            {iconEl(Math.min(f * 25, W * 0.07), p.accent)}
+            {aisleEl && T({ fontFamily: head, fontWeight: 800, fontSize: Math.min(f * 16, W * 0.14 / Math.max(1, aisleEl.length * 0.65)), lineHeight: 1 }, aisleEl, "aisle")}
           </div>
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: `0 ${f * 8}px`, gap: f * 3, minWidth: 0 }}>
-            <div style={{ color: p.primary }}>{T({ fontFamily: head, fontWeight: 800, fontSize: f * 20 * cfg.titleScale, lineHeight: 1 }, cfg.title, "title")}</div>
-            {T({ fontFamily: body, fontWeight: 800, fontSize: f * 30 * cfg.rangeScale, lineHeight: 1 }, cfg.range, "range")}
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: `0 ${f * 4}px`, gap: f * 3, minWidth: 0 }}>
+            <div style={{ color: p.primary }}>{T({ fontFamily: head, fontWeight: 800, fontSize: fitText(cfg.title, f * 20) * cfg.titleScale, lineHeight: 1 }, cfg.title, "title")}</div>
+            {T({ fontFamily: body, fontWeight: 800, fontSize: fitText(cfg.range, f * 30) * cfg.rangeScale, lineHeight: 1 }, cfg.range, "range")}
           </div>
-          <div style={{ display: "flex", alignItems: "center", padding: `0 ${f * 8}px`, background: p.accent }}>{arrowEl(f * 50, p.primary)}</div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: W * 0.13, flexShrink: 0, background: p.accent }}>{arrowEl(Math.min(f * 40, W * 0.09), p.primary)}</div>
         </div>
       );
       break;

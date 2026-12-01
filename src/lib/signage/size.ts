@@ -6,6 +6,7 @@ export const MAX_CANVAS_SIDE = 12000;
 
 export const SIZE_PRESETS = [
   { id: "letter", label: 'Letter (8.5" × 11")', w: 8.5, h: 11 },
+  { id: "shelf-edge-strip", label: 'Shelf-Edge Strip (11" × 3")', w: 11, h: 3 },
   { id: "tabloid", label: 'Tabloid (11" × 17")', w: 11, h: 17 },
   { id: "end-panel", label: 'Standard End-Panel (12" × 18")', w: 12, h: 18 },
   { id: "narrow", label: 'Narrow End-Panel (6" × 18")', w: 6, h: 18 },
@@ -25,6 +26,13 @@ export function clampInches(v: number): number {
 export function swapOrientation(w: number, h: number, orientation: "portrait" | "landscape") {
   const short = Math.min(w, h), long = Math.max(w, h);
   return orientation === "portrait" ? { width: short, height: long } : { width: long, height: short };
+}
+
+/** Shelf strips start horizontally; other presets retain the current orientation. */
+export function sizePresetPatch(id: string, orientation: "portrait" | "landscape") {
+  const preset = SIZE_PRESETS.find((s) => s.id === id);
+  if (!preset || preset.id === "custom") return { sizePreset: "custom" };
+  return { sizePreset: preset.id, ...swapOrientation(preset.w, preset.h, preset.id === "shelf-edge-strip" ? "landscape" : orientation) };
 }
 
 /** Pixel ratio to render a CSS-inch-sized node at 300 DPI, capped for browser canvas limits. */

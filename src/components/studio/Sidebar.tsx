@@ -12,9 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import type { SavedSign, SignConfig, Arrow } from "@/lib/signage/types";
-import { BOOK_THEMES, COLLECTIONS, COLLECTION_GROUPS, TEMPLATES, TEMPLATE_GROUPS, applyCollection, getCollection } from "@/lib/signage/presets";
+import { COLLECTIONS, COLLECTION_GROUPS, TEMPLATES, TEMPLATE_GROUPS, applyCollection, applyTemplate, getCollection } from "@/lib/signage/presets";
 import { FONTS, fontStack } from "@/lib/signage/fonts";
-import { SIZE_PRESETS, clampInches, swapOrientation } from "@/lib/signage/size";
+import { SIZE_PRESETS, clampInches, swapOrientation, sizePresetPatch } from "@/lib/signage/size";
 import { parseImport, persistBrand } from "@/lib/signage/storage";
 import { contrastRatio } from "@/lib/signage/contrast";
 import { signsFromCsv } from "@/lib/signage/csv";
@@ -77,10 +77,10 @@ function ContentTab({ cfg, set, replace }: Pick<Props, "cfg" | "set" | "replace"
       <div className="space-y-2">{COLLECTION_GROUPS.map((g) => <div key={g} className="space-y-1"><div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{g}</div>
       <div className="grid grid-cols-2 gap-1.5">
         {COLLECTIONS.filter((c) => c.group === g).map((c) => (
-          <button key={c.id} onClick={() => replace(applyCollection(cfg, c.id))} className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-left text-xs font-medium transition hover:border-primary ${cfg.collection === c.id ? "border-primary bg-accent" : "border-border bg-card"}`}>
+          <Button variant="outline" key={c.id} onClick={() => replace(applyCollection(cfg, c.id))} className={`h-auto justify-start whitespace-normal gap-2 px-2 py-1.5 text-left text-xs font-medium ${cfg.collection === c.id ? "border-primary bg-accent" : "border-border bg-card"}`}>
             <span className="flex shrink-0 overflow-hidden rounded-sm"><span className="size-3" style={{ background: c.palette.primary }} /><span className="size-3" style={{ background: c.palette.accent }} /></span>
             {c.name}
-          </button>
+          </Button>
         ))}
       </div>
       </div>)}</div>
@@ -165,14 +165,14 @@ function StyleTab({ cfg, set }: Pick<Props, "cfg" | "set">) {
       <div className="space-y-3">{TEMPLATE_GROUPS.map((g) => <div key={g} className="space-y-1"><div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{g}</div>
       <div className="grid grid-cols-2 gap-2">
         {TEMPLATES.filter((t) => t.group === g).map((t) => (
-          <button key={t.id} onClick={() => set({ template: t.id, ...(BOOK_THEMES[t.id] ?? {}) })} className={`overflow-hidden rounded-md border text-left transition hover:border-primary ${cfg.template === t.id ? "border-primary ring-2 ring-ring" : "border-border"}`}>
+          <Button variant="outline" key={t.id} onClick={() => set(applyTemplate(cfg, t.id))} className={`h-auto min-w-0 flex-col items-stretch gap-0 whitespace-normal overflow-hidden p-0 text-left ${cfg.template === t.id ? "border-primary ring-2 ring-ring" : "border-border"}`}>
             <div className="flex h-24 items-start justify-center overflow-hidden bg-muted pt-1.5">
               <div style={{ transform: `scale(${80 / (18 * 96)})`, transformOrigin: "top center", width: 12 * 96, height: 18 * 96, flexShrink: 0 }}>
-                <SignRenderer cfg={{ ...cfg, template: t.id, ...(BOOK_THEMES[t.id] ?? {}), width: 12, height: 18 }} />
+                <SignRenderer cfg={{ ...applyTemplate(cfg, t.id), width: 12, height: 18 }} />
               </div>
             </div>
             <div className="p-1.5"><div className="text-xs font-semibold">{t.name}</div><div className="text-[10px] text-muted-foreground">{t.blurb}</div></div>
-          </button>
+          </Button>
         ))}
       </div>
       </div>)}</div>
@@ -226,8 +226,8 @@ function SizeTab({ cfg, set, unit, setUnit, shopPdf, duplexPdf }: Pick<Props, "c
     <Field label="Print size">
       <div className="space-y-1.5">
         {SIZE_PRESETS.map((s) => (
-          <button key={s.id} onClick={() => set(s.id === "custom" ? { sizePreset: "custom" } : { sizePreset: s.id, ...swapOrientation(s.w, s.h, portrait ? "portrait" : "landscape") })}
-            className={`w-full rounded-md border px-3 py-2 text-left text-sm transition hover:border-primary ${cfg.sizePreset === s.id ? "border-primary bg-accent font-medium" : "border-border bg-card"}`}>{s.label}</button>
+          <Button variant="outline" key={s.id} onClick={() => set(sizePresetPatch(s.id, portrait ? "portrait" : "landscape"))}
+            className={`h-auto w-full justify-start whitespace-normal px-3 py-2 text-left text-sm ${cfg.sizePreset === s.id ? "border-primary bg-accent font-medium" : "border-border bg-card"}`}>{s.label}</Button>
         ))}
       </div>
     </Field>

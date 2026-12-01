@@ -18,7 +18,7 @@ export const TEMPLATES: { id: TemplateId; name: string; blurb: string; group: Te
   { id: "minimal", name: "Architectural Minimalist", blurb: "Swiss grid, hairline rules", group: "Civic & Architectural" },
   { id: "ada", name: "High-Contrast ADA", blurb: "Max contrast, big aisle badge", group: "Wayfinding & Accessibility" },
   { id: "ribbon", name: "Aisle Ribbon Navigator", blurb: "Full-height color-coded edge", group: "Wayfinding & Accessibility" },
-  { id: "strip", name: "Shelf-Edge Strip", blurb: "Horizontal runner, 11\" × 3\"", group: "Wayfinding & Accessibility" },
+  { id: "strip", name: "Horizontal Shelf Runner", blurb: "Horizontal band, any paper size", group: "Wayfinding & Accessibility" },
   { id: "bilingual", name: "Bilingual Symmetrical", blurb: "Equal dual-language cards", group: "Editorial & Heritage" },
   { id: "heritage", name: "Heritage Carnegie", blurb: "Corner filigree, small caps", group: "Editorial & Heritage" },
   { id: "blank", name: "Blank Page", blurb: "Start empty, add your own elements" , group: "Image & Blank" },
@@ -59,29 +59,40 @@ export const COLLECTIONS: Collection[] = [
   { id: "new", group: "Community & Services", name: "New & Noteworthy", title: "NEW & NOTEWORTHY", range: "HOT PICKS 14-DAY", sub: "Bestsellers • Staff Recommendations", icon: "NewReleases", palette: { primary: "#D62828", accent: "#FCBF49", text: "#4A0D0D", background: "#FFFAF0" }, template: "civic", headingFont: "Oswald", bodyFont: "Inter" },
 ];
 
-export function getCollection(id: CollectionId) { return COLLECTIONS.find((c) => c.id === id) ?? COLLECTIONS[0]!; }
+export function getCollection(id: CollectionId) {
+  const c = COLLECTIONS.find((c) => c.id === id) ?? COLLECTIONS[0];
+  if (!c) throw new Error("No collection presets available");
+  return c;
+}
 
 export function applyCollection(cfg: SignConfig, id: CollectionId): SignConfig {
   const c = getCollection(id);
-  return { ...cfg, collection: id, title: c.title, range: c.range, subRanges: c.sub, icon: c.icon, palette: { ...c.palette }, template: c.template, headingFont: c.headingFont, bodyFont: c.bodyFont, tint: c.palette.primary };
+  return { ...cfg, collection: id, title: c.title, range: c.range, subRanges: c.sub, icon: c.icon };
 }
 
 export const DEFAULT_CONFIG: SignConfig = applyCollection({
   collection: "adult-fiction", template: "civic", showHeader: true, header: "ROY & HELEN HALL MEMORIAL LIBRARY",
   title: "", titleAlt: "", range: "", subRanges: "", showAisle: true, aisle: "AISLE 04", showZone: true, zone: "2ND FLOOR • WEST WING",
   arrow: "right", footer: "Need help? Ask at the Reference Desk", showIcon: true, icon: "BookOpen",
-  palette: { primary: "#000", accent: "#000", text: "#000", background: "#fff" }, headingFont: "Inter", bodyFont: "Inter",
+  palette: { ...getCollection("adult-fiction").palette }, headingFont: "Montserrat", bodyFont: "Inter",
   titleScale: 1, rangeScale: 1, bodyScale: 1, align: "center", image: null, imageFit: "cover", focal: "center",
-  tint: "#000000", tintOpacity: 0.45, blur: 0, sizePreset: "letter", width: 8.5, height: 11, padding: 0.75, frame: "none", grid: 0.125,
+  tint: getCollection("adult-fiction").palette.primary, tintOpacity: 0.45, blur: 0, sizePreset: "letter", width: 8.5, height: 11, padding: 0.75, frame: "none", grid: 0.125,
 }, "adult-fiction");
 
-/** Open Book templates carry their own colors and wording; picking one applies them. Ranges split into columns on "|". */
-export const BOOK_THEMES: Partial<Record<TemplateId, Partial<SignConfig>>> = {
-  strip: { width: 11, height: 3, sizePreset: "custom" },
-  "book-adult": { title: "ADULT", range: "A–C | C–D", palette: { primary: "#1E3560", accent: "#56C5D4", text: "#066E91", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
-  "book-teens": { title: "TEENS", range: "A–C | C–D", palette: { primary: "#A32022", accent: "#F8B0B1", text: "#7E1719", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
-  "book-kids": { title: "KIDS", range: "A–C | C–D", palette: { primary: "#D07628", accent: "#EFBE63", text: "#904B23", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
-  "book-media": { title: "MEDIA", range: "", palette: { primary: "#82B541", accent: "#CEDF64", text: "#52873A", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
-  "book-special": { title: "SPECIAL", range: "", palette: { primary: "#4A1850", accent: "#CB9AC6", text: "#3E0A3A", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
+/** Style-only themes cannot overwrite wording or paper dimensions. */
+type TemplateTheme = Pick<SignConfig, "palette" | "headingFont" | "bodyFont">;
+export const BOOK_THEMES: Partial<Record<TemplateId, TemplateTheme>> = {
+  "book-adult": { palette: { primary: "#1E3560", accent: "#56C5D4", text: "#066E91", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
+  "book-teens": { palette: { primary: "#A32022", accent: "#F8B0B1", text: "#7E1719", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
+  "book-kids": { palette: { primary: "#D07628", accent: "#EFBE63", text: "#904B23", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
+  "book-media": { palette: { primary: "#82B541", accent: "#CEDF64", text: "#52873A", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
+  "book-special": { palette: { primary: "#4A1850", accent: "#CB9AC6", text: "#3E0A3A", background: "#F6F7F9" }, headingFont: "Montserrat", bodyFont: "Montserrat" },
 };
+export function applyTemplate(cfg: SignConfig, template: TemplateId): SignConfig {
+  const theme = BOOK_THEMES[template];
+  return { ...cfg, template, ...(theme ? { ...theme, palette: { ...theme.palette }, tint: theme.palette.primary } : {}) };
+}
+export function bookRangeColumns(range: string): string[] {
+  return range ? range.split("|").map((part) => part.trim()) : [];
+}
 export const isBookTemplate = (t: string) => t.startsWith("book-");

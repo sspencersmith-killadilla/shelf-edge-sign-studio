@@ -10,7 +10,7 @@ This guide is for everyone: Part 1 gets a new user from blank screen to printed 
 - Everything is saved in your own browser. No account is needed. Nothing about your patrons is ever collected.
 
 ### Your first sign in six steps
-- **1. Pick a collection.** On the **Content** tab, choose a collection preset such as Adult Fiction, Mystery or Kids Nonfiction. It fills in a title, call-number range, icon and colors.
+- **1. Pick a collection.** On the **Content** tab, choose a collection preset such as Adult Fiction, Mystery or Kids Nonfiction. It fills in a title, call-number range, sub-ranges and icon without changing your style or paper size.
 - **2. Type your wording.** Change the **Title** (e.g. `Fiction`) and the **primary call-number range** (e.g. `FIC A – G`). Press Enter inside any text field to start a new line.
 - **3. Choose a look.** On the **Template & Style** tab, click a template. Your wording stays the same; only the design changes.
 - **4. Set the size.** On the **Size & Layout** tab, the default is Letter (8.5″ × 11″). Choose a 12″ × 18″ end panel, a poster, A4 or a custom size if your holders need it.
@@ -38,7 +38,7 @@ This guide is for everyone: Part 1 gets a new user from blank screen to printed 
 - **Grid** shows the snap grid used when moving elements.
 
 ### Content tab
-- **Collection preset**: 28 presets grouped as Adult & Fiction, Youth & School, Media & AV, Dewey, LC & BISAC, and Community & Services. Picking one replaces wording, icon and colors, so pick first and edit after.
+- **Collection preset**: 28 presets grouped as Adult & Fiction, Youth & School, Media & AV, Dewey, LC & BISAC, and Community & Services. Picking one replaces the title, range, sub-ranges and icon, but keeps your template, colors, fonts, dimensions and wayfinding details. Use **Reset to collection default** under Colors if you want its suggested palette.
 - **Library header**: your library's name across the top. Switch it off for a cleaner sign.
 - **Title** and **Second-language title**: the second line appears smaller and in italics under the title (e.g. `Fiction` / `Ficción`).
 - **Primary range** and **Sub-ranges**: one sub-range per line, for Dewey ranges, LC classes or genres. On Open Book templates, type `|` to split the range into left and right columns, e.g. `A – C | D – F`.
@@ -52,9 +52,9 @@ This guide is for everyone: Part 1 gets a new user from blank screen to printed 
 
 ### Template & Style tab
 - **Civic & Architectural**: Modern Civic Bold, Wayfinding Split, Architectural Minimalist, Aisle Ribbon Navigator.
-- **Open Book series**: Adult, Teens, Kids, Media and Special. Each applies its own palette and wording when picked.
+- **Open Book series**: Adult, Teens, Kids, Media and Special are color themes, not content restrictions. Each applies its palette and fonts while keeping your wording and paper size. Use any collection with any Open Book theme. A range without `|` is centered as one block; `FIC A – C | FIC D – G` creates separate columns. Enter preserves line breaks in the range and title.
 - **Editorial & Heritage**: Editorial Classic, Heritage Carnegie, Bilingual Symmetrical.
-- **High-contrast & wayfinding**: High-Contrast ADA (with a reserved Braille zone), Shelf-Edge Strip (switches to 11″ × 3″).
+- **High-contrast & wayfinding**: High-Contrast ADA (with a reserved Braille zone), Horizontal Shelf Runner (a horizontal-band design that does not change paper size).
 - **Playful & photo**: Playful Geometric and Full-Bleed Image.
 - **Blank Page**: an empty canvas for fully custom panels.
 - **Colors**: primary, accent, text and background. **Reset to collection default** restores the preset palette. A contrast warning appears when text is hard to read.
@@ -63,7 +63,7 @@ This guide is for everyone: Part 1 gets a new user from blank screen to printed 
 - **Match sign colors to uploaded photo**: on by default, picks colors from the photo and keeps text readable. **Match colors to this photo** re-applies it any time.
 
 ### Size & Layout tab
-- Presets: Letter (default), Tabloid, 12″ × 18″ end panel, 6″ × 18″ narrow panel, 18″ × 24″ poster, and A4, A3, A2, A1.
+- Presets: Letter (default), Shelf-Edge Strip (11″ × 3″), Tabloid, 12″ × 18″ end panel, 6″ × 18″ narrow panel, 18″ × 24″ poster, and A4, A3, A2, A1. Shelf-Edge Strip starts horizontally and works with any template; Orientation can still rotate it. Trying a style never changes paper size. Previously saved strip signs keep their existing dimensions.
 - **Custom size**: any width and height from 3″ to 48″. Switch between inches and centimeters at any time; the size stays exact.
 - **Orientation** swaps width and height. **Padding** and **Border** control the frame.
 - The **viewing-distance hint** tells you how far away the text can be read.

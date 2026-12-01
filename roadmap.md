@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Separate collection content, template themes, and shelf-strip paper size; verify and refresh manual PDF
 - [x] Remaining plan features (i18n, QR, braille, print shop, duplex, tour, tablet)
 - [x] Staff accounts + shared templates across branches (Lovable Cloud)
 - [x] Print preflight, QR/braille auto-placement
