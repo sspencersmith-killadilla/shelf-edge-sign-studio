@@ -30,13 +30,17 @@ function ManualPage() {
     if (line.startsWith("- ")) { list.push(line.slice(2)); continue; }
     flush();
     if (line.startsWith("# ")) blocks.push(<h1 key={blocks.length} className="mb-6 text-3xl font-bold">{line.slice(2)}</h1>);
+    else if (line.startsWith("### ")) blocks.push(<h3 key={blocks.length} className="mb-2 mt-5 text-lg font-semibold">{line.slice(4)}</h3>);
     else if (line.startsWith("## ")) blocks.push(<h2 key={blocks.length} className="mb-3 mt-8 border-b border-border pb-1 text-xl font-semibold">{line.slice(3)}</h2>);
     else if (line.trim()) blocks.push(<p key={blocks.length} className="mb-3">{inline(line)}</p>);
   }
   flush();
   return (
     <main className="mx-auto max-w-3xl px-6 py-10 text-foreground">
-      <Link to="/" className="text-sm text-primary hover:underline">← Back to the studio</Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link to="/" className="text-sm text-primary hover:underline">← Back to the studio</Link>
+        <a href="/downloads/user-manual.pdf" download="End-Panel-Sign-Studio-Manual.pdf" className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90">Download PDF</a>
+      </div>
       <article className="mt-6 leading-relaxed">{blocks}</article>
       <section className="mt-10 rounded-lg border border-border bg-muted p-4 text-sm">
         <h2 className="mb-2 font-semibold">Host it yourself</h2>

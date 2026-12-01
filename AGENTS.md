@@ -35,7 +35,7 @@ use the editor.
 - Sign sizes are stored in inches internally; centimeters are converted only at the UI edge (`toUnit`/`fromUnit` in size.ts) so exports stay exact.
 - Studio itself stays client-side; only optional branch sharing uses Lovable Cloud (libraries, library_members, shared_signs with member-scoped RLS; create/join via security-definer RPCs) so the app keeps working signed-out.
 - QR/braille overlays are placed by measuring [data-txt] text rects in SignRenderer and calling placeOverlays; mark any new sign text with data-txt so placement and preflight see it.
-- Docs: user manual lives in docs/USER_MANUAL.md and is rendered at /manual via ?raw import, so one file stays the source of truth.
+- Docs: user manual lives in docs/USER_MANUAL.md and is rendered at /manual via ?raw import, so one file stays the source of truth; after editing it, rerun `python3 scripts/build-manual-pdf.py` to refresh public/downloads/user-manual.pdf.
 - Keep built-in icon IDs, labels, categories, search keywords, and SVG components in the shared signage icon catalog so the picker and print renderer use the same symbols and saved IDs remain compatible.
 - Free-form elements live in cfg.elements (inches, x0/y0 base) and reuse cfg.layout by id for move/rotate/scale/curve/hide, so all editing tools work on them unchanged.
 - Per-text font/color overrides live in cfg.layout[part].font/color (template text) or element.font/color (custom text), applied after template styles so palette changes never wipe them.
