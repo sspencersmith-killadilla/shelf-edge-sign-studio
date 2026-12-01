@@ -22,7 +22,7 @@ describe("JSON import", () => {
     const [s] = parseImport('[{"name":"Aisle 1","config":{"title":"X"}}]');
     expect(s?.name).toBe("Aisle 1");
     expect(s?.config.title).toBe("X");
-    expect(s?.config.width).toBe(12);
+    expect(s?.config.width).toBe(8.5);
   });
 });
 

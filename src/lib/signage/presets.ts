@@ -43,7 +43,7 @@ export const DEFAULT_CONFIG: SignConfig = applyCollection({
   arrow: "right", footer: "Need help? Ask at the Reference Desk", showIcon: true, icon: "BookOpen",
   palette: { primary: "#000", accent: "#000", text: "#000", background: "#fff" }, headingFont: "Inter", bodyFont: "Inter",
   titleScale: 1, rangeScale: 1, bodyScale: 1, align: "center", image: null, imageFit: "cover", focal: "center",
-  tint: "#000000", tintOpacity: 0.45, blur: 0, sizePreset: "end-panel", width: 12, height: 18, padding: 1, frame: "none", grid: 0.125,
+  tint: "#000000", tintOpacity: 0.45, blur: 0, sizePreset: "letter", width: 8.5, height: 11, padding: 0.75, frame: "none", grid: 0.125,
 }, "adult-fiction");
 
 /** Open Book templates carry their own colors and wording; picking one applies them. Ranges split into columns on "|". */
